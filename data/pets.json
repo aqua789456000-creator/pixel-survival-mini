@@ -1,0 +1,32 @@
+{
+  "pet_green_slime": {
+    "id": "pet_green_slime",
+    "name": "迷你绿史莱姆",
+    "egg_item_id": "slime_egg",
+    "hatch_duration_sec": 8.0,
+    "attack_damage": 7,
+    "attack_interval": 1.3,
+    "attack_range": 110.0,
+    "poison_dps": 0,
+    "poison_duration": 0.0,
+    "heal_owner_amount": 2,
+    "heal_owner_interval": 5.0,
+    "sprite_sheet": "res://assets/sprites/pet_green_slime_sheet.png",
+    "description": "紧紧跟随主人蹦跳，自动撞击附近怪物，每5秒为主人回复 2 HP。"
+  },
+  "pet_venom_imp": {
+    "id": "pet_venom_imp",
+    "name": "剧毒小恶魔",
+    "egg_item_id": "venom_egg",
+    "hatch_duration_sec": 12.0,
+    "attack_damage": 14,
+    "attack_interval": 1.1,
+    "attack_range": 150.0,
+    "poison_dps": 4,
+    "poison_duration": 2.5,
+    "heal_owner_amount": 0,
+    "heal_owner_interval": 0.0,
+    "sprite_sheet": "res://assets/sprites/pet_venom_imp_sheet.png",
+    "description": "发射剧毒弹自动攻击附近敌人，造成高伤并附加2.5秒中毒！"
+  }
+}

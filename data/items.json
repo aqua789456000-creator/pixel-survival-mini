@@ -25,7 +25,21 @@
     "buy_price": 0,
     "sell_price": 10,
     "icon": "res://assets/sprites/icon_wood_pickaxe.png",
-    "description": "基础采矿镐，可敲碎草原岩石与毒界铁矿。"
+    "description": "基础采矿镐，可敲碎岩石、煤矿与毒界铁矿。"
+  },
+  "iron_pickaxe": {
+    "id": "iron_pickaxe",
+    "name": "铁镐",
+    "category": "tool",
+    "tool_type": "pickaxe",
+    "power": 12,
+    "attack": 8,
+    "cooldown": 0.28,
+    "stack_max": 1,
+    "buy_price": 0,
+    "sell_price": 60,
+    "icon": "res://assets/sprites/icon_iron_pickaxe.png",
+    "description": "铁锭强化重镐，采矿效率翻倍（木镐 + 铁锭）。"
   },
   "wood_sword": {
     "id": "wood_sword",
@@ -69,6 +83,20 @@
     "icon": "res://assets/sprites/icon_venom_blade.png",
     "description": "淬有剧毒的锋利魔刃，命中附带3秒毒伤（铁矿 + 毒牙）。"
   },
+  "flame_greatsword": {
+    "id": "flame_greatsword",
+    "name": "烈焰巨剑",
+    "category": "weapon",
+    "attack": 34,
+    "poison_dps": 6,
+    "poison_duration": 3.0,
+    "cooldown": 0.30,
+    "stack_max": 1,
+    "buy_price": 0,
+    "sell_price": 220,
+    "icon": "res://assets/sprites/icon_flame_greatsword.png",
+    "description": "传说级火长剑！超高伤害并附带烈焰灼烧（暗影锭+剧毒王核心 或 铁锭+烈焰晶核）。"
+  },
   "wood_shield": {
     "id": "wood_shield",
     "name": "木盾",
@@ -79,6 +107,17 @@
     "sell_price": 25,
     "icon": "res://assets/sprites/icon_wood_shield.png",
     "description": "镶有甲虫壳的圆木盾，装备到防具栏可提供 +3 防御（木头 + 甲虫壳）。"
+  },
+  "iron_shield": {
+    "id": "iron_shield",
+    "name": "铁盾",
+    "category": "armor",
+    "defense": 7,
+    "stack_max": 1,
+    "buy_price": 0,
+    "sell_price": 75,
+    "icon": "res://assets/sprites/icon_iron_shield.png",
+    "description": "熔炉铁锭锻造的重盾，提供 +7 高额防御（木盾 + 铁锭）。"
   },
   "wood": {
     "id": "wood",
@@ -99,6 +138,16 @@
     "sell_price": 4,
     "icon": "res://assets/sprites/icon_stone.png",
     "description": "挖矿获得的坚硬石块。"
+  },
+  "coal": {
+    "id": "coal",
+    "name": "煤炭",
+    "category": "material",
+    "stack_max": 99,
+    "buy_price": 15,
+    "sell_price": 5,
+    "icon": "res://assets/sprites/icon_coal.png",
+    "description": "熔炉冶炼铁锭与暗影锭必需的燃料。"
   },
   "herb": {
     "id": "herb",
@@ -128,7 +177,17 @@
     "buy_price": 0,
     "sell_price": 8,
     "icon": "res://assets/sprites/icon_beetle_shell.png",
-    "description": "草原甲虫坚硬的甲壳，适合制作盾牌与卷轴。"
+    "description": "草原甲虫坚硬的甲壳，适合制作盾牌、蜜虫与卷轴。"
+  },
+  "honey_bug": {
+    "id": "honey_bug",
+    "name": "蜜虫",
+    "category": "material",
+    "stack_max": 99,
+    "buy_price": 0,
+    "sell_price": 14,
+    "icon": "res://assets/sprites/icon_honey_bug.png",
+    "description": "散发香甜气味的奇异小虫，烤制蝴蝶脆饼的原料（甲虫壳 + 草药）。"
   },
   "venom_fang": {
     "id": "venom_fang",
@@ -138,7 +197,7 @@
     "buy_price": 0,
     "sell_price": 16,
     "icon": "res://assets/sprites/icon_venom_fang.png",
-    "description": "毒界怪物凝聚的剧毒尖牙，打造毒牙刃的核心材料。"
+    "description": "毒界怪物凝聚的剧毒尖牙，打造毒牙刃与暗影锭的核心材料。"
   },
   "iron_ore": {
     "id": "iron_ore",
@@ -148,7 +207,27 @@
     "buy_price": 0,
     "sell_price": 18,
     "icon": "res://assets/sprites/icon_iron_ore.png",
-    "description": "毒界深处产出的金属矿石。"
+    "description": "毒界深处产出的金属原矿，可在像素镇熔炉冶炼为铁锭。"
+  },
+  "iron_bar": {
+    "id": "iron_bar",
+    "name": "铁锭",
+    "category": "material",
+    "stack_max": 99,
+    "buy_price": 0,
+    "sell_price": 42,
+    "icon": "res://assets/sprites/icon_iron_bar.png",
+    "description": "熔炉用铁矿石+煤炭冶炼出的精炼金属锭。"
+  },
+  "dark_bar": {
+    "id": "dark_bar",
+    "name": "暗影锭",
+    "category": "material",
+    "stack_max": 99,
+    "buy_price": 0,
+    "sell_price": 95,
+    "icon": "res://assets/sprites/icon_dark_bar.png",
+    "description": "熔炉将铁锭、毒牙与煤炭融合冶炼的高阶魔金锭。"
   },
   "boss_core": {
     "id": "boss_core",
@@ -158,18 +237,57 @@
     "buy_price": 0,
     "sell_price": 150,
     "icon": "res://assets/sprites/icon_boss_core.png",
-    "description": "击败剧毒史莱姆王的荣耀战利品，价值连城！"
+    "description": "击败剧毒史莱姆王的荣耀战利品，可锻造烈焰巨剑！"
+  },
+  "fire_gem": {
+    "id": "fire_gem",
+    "name": "烈焰晶核",
+    "category": "material",
+    "stack_max": 99,
+    "buy_price": 0,
+    "sell_price": 180,
+    "icon": "res://assets/sprites/icon_fire_gem.png",
+    "description": "竞技场击败烈焰魔王掉落的炽热神晶，与铁锭可合出烈焰巨剑！"
   },
   "wood_wall": {
     "id": "wood_wall",
     "name": "木墙",
     "category": "placeable",
+    "place_type": "wood_wall",
     "wall_hp": 50,
     "stack_max": 99,
     "buy_price": 0,
     "sell_price": 8,
     "icon": "res://assets/sprites/icon_wood_wall.png",
     "description": "木头与石头捆扎的路障，可放置阻挡怪物，也是生存导师任务物品。"
+  },
+  "spike_trap": {
+    "id": "spike_trap",
+    "name": "木刺陷阱",
+    "category": "placeable",
+    "place_type": "spike_trap",
+    "trap_damage": 10,
+    "trap_hp": 90,
+    "stack_max": 99,
+    "buy_price": 30,
+    "sell_price": 12,
+    "icon": "res://assets/sprites/icon_spike_trap.png",
+    "description": "放置在地面持续扎伤并减速踩上的怪潮（木墙 + 石头）。"
+  },
+  "arrow_turret": {
+    "id": "arrow_turret",
+    "name": "自动弩塔",
+    "category": "placeable",
+    "place_type": "arrow_turret",
+    "turret_damage": 14,
+    "turret_interval": 1.1,
+    "turret_range": 170.0,
+    "trap_hp": 120,
+    "stack_max": 99,
+    "buy_price": 0,
+    "sell_price": 55,
+    "icon": "res://assets/sprites/icon_arrow_turret.png",
+    "description": "生存防线神器！自动向附近怪物发射像素弩箭（木墙 + 铁锭）。"
   },
   "hp_potion": {
     "id": "hp_potion",
@@ -181,6 +299,39 @@
     "sell_price": 10,
     "icon": "res://assets/sprites/icon_hp_potion.png",
     "description": "立即恢复 35 点生命值。"
+  },
+  "pretzel": {
+    "id": "pretzel",
+    "name": "蝴蝶脆饼",
+    "category": "consumable",
+    "heal_amount": 50,
+    "stack_max": 99,
+    "buy_price": 0,
+    "sell_price": 25,
+    "icon": "res://assets/sprites/icon_pretzel.png",
+    "description": "香脆可口的椒盐卷饼！交给熔炉守门人可全开3座熔炉，直接吃也能回50血（蜜虫 + 草药）。"
+  },
+  "slime_egg": {
+    "id": "slime_egg",
+    "name": "绿史莱姆蛋",
+    "category": "egg",
+    "pet_id": "pet_green_slime",
+    "stack_max": 99,
+    "buy_price": 120,
+    "sell_price": 40,
+    "icon": "res://assets/sprites/icon_slime_egg.png",
+    "description": "放入像素镇孵化巢可孵出【迷你绿史莱姆】跟宠！"
+  },
+  "venom_egg": {
+    "id": "venom_egg",
+    "name": "剧毒魔蛋",
+    "category": "egg",
+    "pet_id": "pet_venom_imp",
+    "stack_max": 99,
+    "buy_price": 0,
+    "sell_price": 95,
+    "icon": "res://assets/sprites/icon_venom_egg.png",
+    "description": "放入像素镇孵化巢可孵出强力战斗跟宠【剧毒小恶魔】！"
   },
   "combo_scroll": {
     "id": "combo_scroll",

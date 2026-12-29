@@ -23,6 +23,8 @@ AudioManager="*res://scripts/autoload/AudioManager.gd"
 InventoryManager="*res://scripts/systems/InventoryManager.gd"
 CraftingEngine="*res://scripts/systems/CraftingEngine.gd"
 QuestManager="*res://scripts/systems/QuestManager.gd"
+SmeltingManager="*res://scripts/systems/SmeltingManager.gd"
+PetManager="*res://scripts/systems/PetManager.gd"
 SaveManager="*res://scripts/systems/SaveManager.gd"
 
 [display]

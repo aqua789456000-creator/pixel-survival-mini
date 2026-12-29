@@ -15,7 +15,8 @@
     "frame_height": 32,
     "coin_drop": 4,
     "drops": [
-      {"item_id": "jelly", "chance": 0.8, "min": 1, "max": 2}
+      {"item_id": "jelly", "chance": 0.8, "min": 1, "max": 2},
+      {"item_id": "slime_egg", "chance": 0.18, "min": 1, "max": 1}
     ]
   },
   "grass_beetle": {
@@ -35,7 +36,8 @@
     "coin_drop": 7,
     "drops": [
       {"item_id": "beetle_shell", "chance": 0.65, "min": 1, "max": 1},
-      {"item_id": "stone", "chance": 0.45, "min": 1, "max": 1}
+      {"item_id": "stone", "chance": 0.45, "min": 1, "max": 1},
+      {"item_id": "coal", "chance": 0.35, "min": 1, "max": 1}
     ]
   },
   "venom_slime": {
@@ -55,7 +57,9 @@
     "coin_drop": 14,
     "drops": [
       {"item_id": "venom_fang", "chance": 0.7, "min": 1, "max": 2},
-      {"item_id": "jelly", "chance": 0.5, "min": 1, "max": 1}
+      {"item_id": "jelly", "chance": 0.5, "min": 1, "max": 1},
+      {"item_id": "coal", "chance": 0.4, "min": 1, "max": 2},
+      {"item_id": "venom_egg", "chance": 0.15, "min": 1, "max": 1}
     ]
   },
   "venom_king_boss": {
@@ -77,7 +81,30 @@
     "coin_drop": 120,
     "drops": [
       {"item_id": "boss_core", "chance": 1.0, "min": 1, "max": 1},
-      {"item_id": "venom_fang", "chance": 1.0, "min": 2, "max": 4}
+      {"item_id": "venom_fang", "chance": 1.0, "min": 2, "max": 4},
+      {"item_id": "venom_egg", "chance": 0.65, "min": 1, "max": 1}
+    ]
+  },
+  "arena_demon_boss": {
+    "id": "arena_demon_boss",
+    "name": "烈焰魔王",
+    "is_boss": true,
+    "max_hp": 340,
+    "damage": 26,
+    "move_speed": 90.0,
+    "jump_velocity": -275.0,
+    "jump_interval": 1.5,
+    "fireball_interval": 3.2,
+    "ai_type": "arena_demon",
+    "poison_duration": 2.5,
+    "sprite_sheet": "res://assets/sprites/boss_arena_demon_sheet.png",
+    "frame_width": 64,
+    "frame_height": 64,
+    "coin_drop": 220,
+    "drops": [
+      {"item_id": "fire_gem", "chance": 1.0, "min": 1, "max": 1},
+      {"item_id": "venom_egg", "chance": 1.0, "min": 1, "max": 1},
+      {"item_id": "iron_bar", "chance": 1.0, "min": 2, "max": 3}
     ]
   }
 }

@@ -1,6 +1,6 @@
 extends Node
 ## Global decoupled signal bus and guaranteed InputMap bootstrapper.
-## Locked in Wave 0 — see docs/CONTRACTS.md Section 5.1.
+## Locked in Wave 0 & Wave 2 — see docs/CONTRACTS.md Sections 5.1 & 7.
 
 @warning_ignore("unused_signal")
 signal player_hp_changed(current_hp: int, max_hp: int)
@@ -38,6 +38,20 @@ signal scene_change_requested(map_id: String)
 signal game_save_requested()
 @warning_ignore("unused_signal")
 signal game_loaded()
+
+# Wave 2 signals
+@warning_ignore("unused_signal")
+signal smelting_changed()
+@warning_ignore("unused_signal")
+signal smelt_modal_requested(default_tab: String)
+@warning_ignore("unused_signal")
+signal pet_changed(active_pet_id: String)
+@warning_ignore("unused_signal")
+signal egg_hatched(pet_id: String)
+@warning_ignore("unused_signal")
+signal arena_status_changed(wave: int, timer_sec: float, boss_spawned: bool, active: bool)
+@warning_ignore("unused_signal")
+signal survival_status_changed(is_night: bool, phase_timer_sec: float, nights_survived: int, active: bool)
 
 
 func _enter_tree() -> void:

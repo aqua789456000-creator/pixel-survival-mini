@@ -1,6 +1,6 @@
 extends Node
 ## Pooled 8-bit SFX player with automatic pitch randomization matching Pixel Survival Game 2 feel.
-## Locked in Wave 0 — see docs/CONTRACTS.md Section 5.3.
+## Locked in Wave 0 & Wave 2 — see docs/CONTRACTS.md Sections 5.3 & 7.
 
 const POOL_SIZE: int = 8
 
@@ -15,7 +15,11 @@ const PITCH_RANGES: Dictionary = {
 	"sfx_craft_ok": Vector2(1.00, 1.00),
 	"sfx_craft_fail": Vector2(1.00, 1.00),
 	"sfx_quest_done": Vector2(1.00, 1.00),
-	"sfx_ui_click": Vector2(0.98, 1.02)
+	"sfx_ui_click": Vector2(0.98, 1.02),
+	"sfx_smelt_done": Vector2(1.00, 1.00),
+	"sfx_egg_hatch": Vector2(1.00, 1.00),
+	"sfx_turret_shoot": Vector2(0.94, 1.06),
+	"sfx_boss_warning": Vector2(1.00, 1.00)
 }
 
 var _players: Array[AudioStreamPlayer] = []

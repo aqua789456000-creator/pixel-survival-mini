@@ -1,6 +1,6 @@
 extends Node
 ## Central read-only JSON configuration & pixel texture loader.
-## Locked in Wave 0 — see docs/CONTRACTS.md Section 5.2.
+## Locked in Wave 0 & Wave 2 — see docs/CONTRACTS.md Sections 5.2 & 7.
 
 const RESOURCE_NODE_DEFS: Dictionary = {
 	"tree": {
@@ -30,6 +30,18 @@ const RESOURCE_NODE_DEFS: Dictionary = {
 		"sfx": "sfx_mine",
 		"drops": [{"item_id": "stone", "chance": 1.0, "min": 1, "max": 2}]
 	},
+	"coal_rock": {
+		"id": "coal_rock",
+		"name": "煤矿脉",
+		"required_tool": "pickaxe",
+		"max_hp": 24,
+		"sprite": "res://assets/sprites/res_coal_rock.png",
+		"sfx": "sfx_mine",
+		"drops": [
+			{"item_id": "coal", "chance": 1.0, "min": 1, "max": 2},
+			{"item_id": "stone", "chance": 0.5, "min": 1, "max": 1}
+		]
+	},
 	"iron_rock": {
 		"id": "iron_rock",
 		"name": "铁矿脉",
@@ -58,6 +70,8 @@ var _recipes: Array = []
 var _monsters: Dictionary = {}
 var _quests: Dictionary = {}
 var _shop: Dictionary = {}
+var _smelting: Array = []
+var _pets: Dictionary = {}
 var _texture_cache: Dictionary = {}
 
 
@@ -72,6 +86,8 @@ func reload_all() -> void:
 	var quest_bundle: Dictionary = _load_json_dict("res://data/quests.json")
 	_quests = quest_bundle.get("quests", {})
 	_shop = quest_bundle.get("shop", {})
+	_smelting = _load_json_array("res://data/smelting.json")
+	_pets = _load_json_dict("res://data/pets.json")
 
 
 func get_item(item_id: String) -> Dictionary:
@@ -104,6 +120,32 @@ func get_all_quests() -> Dictionary:
 
 func get_shop_config() -> Dictionary:
 	return _shop
+
+
+func get_smelting_recipes() -> Array:
+	return _smelting
+
+
+func get_smelting_recipe(smelt_id: String) -> Dictionary:
+	for rec in _smelting:
+		if String(rec.get("id", "")) == smelt_id:
+			return rec
+	return {}
+
+
+func get_pet(pet_id: String) -> Dictionary:
+	return _pets.get(pet_id, {})
+
+
+func get_all_pets() -> Dictionary:
+	return _pets
+
+
+func get_pet_by_egg(egg_item_id: String) -> Dictionary:
+	for pet in _pets.values():
+		if String(pet.get("egg_item_id", "")) == egg_item_id:
+			return pet
+	return {}
 
 
 func get_resource_node_def(resource_type: String) -> Dictionary:

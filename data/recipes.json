@@ -61,5 +61,77 @@
     "result_count": 1,
     "base_rate": 0.45,
     "book_id": "combo_book_1"
+  },
+  {
+    "id": "rec_honey_bug",
+    "item_a": "beetle_shell",
+    "item_b": "herb",
+    "result_id": "honey_bug",
+    "result_count": 1,
+    "base_rate": 0.6,
+    "book_id": "combo_book_1"
+  },
+  {
+    "id": "rec_pretzel",
+    "item_a": "honey_bug",
+    "item_b": "herb",
+    "result_id": "pretzel",
+    "result_count": 1,
+    "base_rate": 0.55,
+    "book_id": "combo_book_1"
+  },
+  {
+    "id": "rec_iron_pickaxe",
+    "item_a": "wood_pickaxe",
+    "item_b": "iron_bar",
+    "result_id": "iron_pickaxe",
+    "result_count": 1,
+    "base_rate": 0.8,
+    "book_id": "combo_book_1"
+  },
+  {
+    "id": "rec_iron_shield",
+    "item_a": "wood_shield",
+    "item_b": "iron_bar",
+    "result_id": "iron_shield",
+    "result_count": 1,
+    "base_rate": 0.75,
+    "book_id": "combo_book_1"
+  },
+  {
+    "id": "rec_spike_trap",
+    "item_a": "wood_wall",
+    "item_b": "stone",
+    "result_id": "spike_trap",
+    "result_count": 2,
+    "base_rate": 0.85,
+    "book_id": "combo_book_1"
+  },
+  {
+    "id": "rec_arrow_turret",
+    "item_a": "wood_wall",
+    "item_b": "iron_bar",
+    "result_id": "arrow_turret",
+    "result_count": 1,
+    "base_rate": 0.7,
+    "book_id": "combo_book_1"
+  },
+  {
+    "id": "rec_flame_greatsword_dark",
+    "item_a": "dark_bar",
+    "item_b": "boss_core",
+    "result_id": "flame_greatsword",
+    "result_count": 1,
+    "base_rate": 0.6,
+    "book_id": "combo_book_1"
+  },
+  {
+    "id": "rec_flame_greatsword_gem",
+    "item_a": "iron_bar",
+    "item_b": "fire_gem",
+    "result_id": "flame_greatsword",
+    "result_count": 1,
+    "base_rate": 0.85,
+    "book_id": "combo_book_1"
   }
 ]

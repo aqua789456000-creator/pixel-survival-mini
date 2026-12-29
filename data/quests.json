@@ -22,19 +22,35 @@
       "title": "米菲的果冻收集",
       "intro_text": "嗨！草原上的绿史莱姆会掉落【史莱姆果冻】，帮我收集 10 个果冻，我就把祖传的【合成秘籍 I】送给你！",
       "active_text": "还需要凑够 10 个【史莱姆果冻】哦！合一把木剑或石剑刷史莱姆会快很多~",
-      "completed_text": "太感谢啦！这本【合成秘籍 I】归你了——按秘籍合成能直接 +50% 成功率，去右侧【毒界】打造毒牙刃挑战剧毒史莱姆王吧！",
+      "completed_text": "太感谢啦！这本【合成秘籍 I】归你了——按秘籍合成能直接 +50% 成功率，快去给熔炉守门人做蝴蝶脆饼吧！",
       "require_item": "jelly",
       "require_count": 10,
       "reward_coins": 100,
       "reward_items": [
         {"item_id": "combo_book_1", "count": 1}
       ]
+    },
+    "quest_pretzel": {
+      "id": "quest_pretzel",
+      "npc_id": "npc_gatekeeper",
+      "npc_name": "熔炉守门人",
+      "title": "守门人的蝴蝶脆饼",
+      "intro_text": "咕噜噜……好饿！先用【甲虫壳 + 草药】合出蜜虫，再用【蜜虫 + 草药】烤 1 个【蝴蝶脆饼】给我，我就为你全开全部 3 座高速冶炼熔炉！",
+      "active_text": "蝴蝶脆饼配方：【甲虫壳 + 草药 → 蜜虫】，再用【蜜虫 + 草药 → 蝴蝶脆饼】（配合米菲的合成秘籍 I 可达 100% 成功率！）。",
+      "completed_text": "太香啦！全部 3 座熔炉已为你全开！快拿铁矿石和煤炭冶炼铁锭、打造自动弩塔和烈焰巨剑吧！",
+      "require_item": "pretzel",
+      "require_count": 1,
+      "reward_coins": 80,
+      "reward_items": [
+        {"item_id": "coal", "count": 5},
+        {"item_id": "iron_ore", "count": 2}
+      ]
     }
   },
   "shop": {
     "npc_id": "npc_merchant",
     "npc_name": "杂货商人",
-    "greeting": "多余的战利品可以卖给我换像素币，去毒界前别忘了备几瓶红药和混合卷轴！",
-    "stock": ["hp_potion", "combo_scroll", "wood", "stone"]
+    "greeting": "新到货了煤炭、木刺陷阱和史莱姆蛋！去竞技场或夜晚生存前记得备足物资！",
+    "stock": ["hp_potion", "combo_scroll", "coal", "spike_trap", "slime_egg", "wood", "stone"]
   }
 }

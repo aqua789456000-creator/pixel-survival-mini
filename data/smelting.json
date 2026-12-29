@@ -1,0 +1,28 @@
+[
+  {
+    "id": "smelt_iron_bar",
+    "name": "冶炼铁锭",
+    "main_item": "iron_ore",
+    "main_count": 1,
+    "fuel_item": "coal",
+    "fuel_count": 1,
+    "extra_item": "",
+    "extra_count": 0,
+    "result_id": "iron_bar",
+    "result_count": 1,
+    "duration_sec": 6.0
+  },
+  {
+    "id": "smelt_dark_bar",
+    "name": "冶炼暗影锭",
+    "main_item": "iron_bar",
+    "main_count": 1,
+    "fuel_item": "coal",
+    "fuel_count": 2,
+    "extra_item": "venom_fang",
+    "extra_count": 1,
+    "result_id": "dark_bar",
+    "result_count": 1,
+    "duration_sec": 9.0
+  }
+]
