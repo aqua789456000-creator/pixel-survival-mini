@@ -1,0 +1,18 @@
+# Godot 4+ specific ignores
+.godot/
+*.translation
+
+# Exports & builds
+build/
+export/
+*.pck
+*.apk
+*.aab
+*.exe
+*.zip
+
+# OS / Python temp files
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

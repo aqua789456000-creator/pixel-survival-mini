@@ -1,0 +1,65 @@
+[
+  {
+    "id": "rec_wood_wall",
+    "item_a": "wood",
+    "item_b": "stone",
+    "result_id": "wood_wall",
+    "result_count": 1,
+    "base_rate": 0.85,
+    "book_id": "combo_book_1"
+  },
+  {
+    "id": "rec_wood_sword",
+    "item_a": "wood",
+    "item_b": "wood",
+    "result_id": "wood_sword",
+    "result_count": 1,
+    "base_rate": 0.8,
+    "book_id": "combo_book_1"
+  },
+  {
+    "id": "rec_stone_sword",
+    "item_a": "wood_sword",
+    "item_b": "stone",
+    "result_id": "stone_sword",
+    "result_count": 1,
+    "base_rate": 0.65,
+    "book_id": "combo_book_1"
+  },
+  {
+    "id": "rec_wood_shield",
+    "item_a": "wood",
+    "item_b": "beetle_shell",
+    "result_id": "wood_shield",
+    "result_count": 1,
+    "base_rate": 0.6,
+    "book_id": "combo_book_1"
+  },
+  {
+    "id": "rec_hp_potion",
+    "item_a": "herb",
+    "item_b": "jelly",
+    "result_id": "hp_potion",
+    "result_count": 1,
+    "base_rate": 0.75,
+    "book_id": "combo_book_1"
+  },
+  {
+    "id": "rec_combo_scroll",
+    "item_a": "beetle_shell",
+    "item_b": "jelly",
+    "result_id": "combo_scroll",
+    "result_count": 1,
+    "base_rate": 0.55,
+    "book_id": "combo_book_1"
+  },
+  {
+    "id": "rec_venom_blade",
+    "item_a": "iron_ore",
+    "item_b": "venom_fang",
+    "result_id": "venom_blade",
+    "result_count": 1,
+    "base_rate": 0.45,
+    "book_id": "combo_book_1"
+  }
+]

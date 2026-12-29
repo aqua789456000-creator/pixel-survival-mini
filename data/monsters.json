@@ -1,0 +1,83 @@
+{
+  "green_slime": {
+    "id": "green_slime",
+    "name": "绿史莱姆",
+    "is_boss": false,
+    "max_hp": 20,
+    "damage": 6,
+    "move_speed": 48.0,
+    "jump_velocity": -165.0,
+    "jump_interval": 1.35,
+    "ai_type": "slime_hop",
+    "poison_duration": 0.0,
+    "sprite_sheet": "res://assets/sprites/mob_green_slime_sheet.png",
+    "frame_width": 32,
+    "frame_height": 32,
+    "coin_drop": 4,
+    "drops": [
+      {"item_id": "jelly", "chance": 0.8, "min": 1, "max": 2}
+    ]
+  },
+  "grass_beetle": {
+    "id": "grass_beetle",
+    "name": "草原甲虫",
+    "is_boss": false,
+    "max_hp": 34,
+    "damage": 10,
+    "move_speed": 62.0,
+    "jump_velocity": -120.0,
+    "jump_interval": 2.0,
+    "ai_type": "patrol_charge",
+    "poison_duration": 0.0,
+    "sprite_sheet": "res://assets/sprites/mob_grass_beetle_sheet.png",
+    "frame_width": 32,
+    "frame_height": 32,
+    "coin_drop": 7,
+    "drops": [
+      {"item_id": "beetle_shell", "chance": 0.65, "min": 1, "max": 1},
+      {"item_id": "stone", "chance": 0.45, "min": 1, "max": 1}
+    ]
+  },
+  "venom_slime": {
+    "id": "venom_slime",
+    "name": "毒液史莱姆",
+    "is_boss": false,
+    "max_hp": 52,
+    "damage": 14,
+    "move_speed": 70.0,
+    "jump_velocity": -195.0,
+    "jump_interval": 1.0,
+    "ai_type": "venom_hop",
+    "poison_duration": 3.0,
+    "sprite_sheet": "res://assets/sprites/mob_venom_slime_sheet.png",
+    "frame_width": 32,
+    "frame_height": 32,
+    "coin_drop": 14,
+    "drops": [
+      {"item_id": "venom_fang", "chance": 0.7, "min": 1, "max": 2},
+      {"item_id": "jelly", "chance": 0.5, "min": 1, "max": 1}
+    ]
+  },
+  "venom_king_boss": {
+    "id": "venom_king_boss",
+    "name": "剧毒史莱姆王",
+    "is_boss": true,
+    "max_hp": 240,
+    "damage": 22,
+    "move_speed": 78.0,
+    "jump_velocity": -260.0,
+    "jump_interval": 1.8,
+    "summon_interval": 8.0,
+    "summon_monster_id": "venom_slime",
+    "ai_type": "boss_slam_summon",
+    "poison_duration": 3.0,
+    "sprite_sheet": "res://assets/sprites/boss_venom_king_sheet.png",
+    "frame_width": 64,
+    "frame_height": 64,
+    "coin_drop": 120,
+    "drops": [
+      {"item_id": "boss_core", "chance": 1.0, "min": 1, "max": 1},
+      {"item_id": "venom_fang", "chance": 1.0, "min": 2, "max": 4}
+    ]
+  }
+}

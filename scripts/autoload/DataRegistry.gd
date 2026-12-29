@@ -1,0 +1,166 @@
+extends Node
+## Central read-only JSON configuration & pixel texture loader.
+## Locked in Wave 0 — see docs/CONTRACTS.md Section 5.2.
+
+const RESOURCE_NODE_DEFS: Dictionary = {
+	"tree": {
+		"id": "tree",
+		"name": "草原树木",
+		"required_tool": "axe",
+		"max_hp": 18,
+		"sprite": "res://assets/sprites/res_tree.png",
+		"sfx": "sfx_chop",
+		"drops": [{"item_id": "wood", "chance": 1.0, "min": 1, "max": 2}]
+	},
+	"poison_tree": {
+		"id": "poison_tree",
+		"name": "毒界枯木",
+		"required_tool": "axe",
+		"max_hp": 24,
+		"sprite": "res://assets/sprites/res_poison_tree.png",
+		"sfx": "sfx_chop",
+		"drops": [{"item_id": "wood", "chance": 1.0, "min": 2, "max": 3}]
+	},
+	"rock": {
+		"id": "rock",
+		"name": "岩石",
+		"required_tool": "pickaxe",
+		"max_hp": 20,
+		"sprite": "res://assets/sprites/res_rock.png",
+		"sfx": "sfx_mine",
+		"drops": [{"item_id": "stone", "chance": 1.0, "min": 1, "max": 2}]
+	},
+	"iron_rock": {
+		"id": "iron_rock",
+		"name": "铁矿脉",
+		"required_tool": "pickaxe",
+		"max_hp": 32,
+		"sprite": "res://assets/sprites/res_iron_rock.png",
+		"sfx": "sfx_mine",
+		"drops": [
+			{"item_id": "iron_ore", "chance": 1.0, "min": 1, "max": 2},
+			{"item_id": "stone", "chance": 0.5, "min": 1, "max": 1}
+		]
+	},
+	"herb": {
+		"id": "herb",
+		"name": "野生草药",
+		"required_tool": "any",
+		"max_hp": 6,
+		"sprite": "res://assets/sprites/res_herb.png",
+		"sfx": "sfx_chop",
+		"drops": [{"item_id": "herb", "chance": 1.0, "min": 1, "max": 2}]
+	}
+}
+
+var _items: Dictionary = {}
+var _recipes: Array = []
+var _monsters: Dictionary = {}
+var _quests: Dictionary = {}
+var _shop: Dictionary = {}
+var _texture_cache: Dictionary = {}
+
+
+func _enter_tree() -> void:
+	reload_all()
+
+
+func reload_all() -> void:
+	_items = _load_json_dict("res://data/items.json")
+	_recipes = _load_json_array("res://data/recipes.json")
+	_monsters = _load_json_dict("res://data/monsters.json")
+	var quest_bundle: Dictionary = _load_json_dict("res://data/quests.json")
+	_quests = quest_bundle.get("quests", {})
+	_shop = quest_bundle.get("shop", {})
+
+
+func get_item(item_id: String) -> Dictionary:
+	return _items.get(item_id, {})
+
+
+func get_all_items() -> Dictionary:
+	return _items
+
+
+func get_recipes() -> Array:
+	return _recipes
+
+
+func get_monster(monster_id: String) -> Dictionary:
+	return _monsters.get(monster_id, {})
+
+
+func get_all_monsters() -> Dictionary:
+	return _monsters
+
+
+func get_quest(quest_id: String) -> Dictionary:
+	return _quests.get(quest_id, {})
+
+
+func get_all_quests() -> Dictionary:
+	return _quests
+
+
+func get_shop_config() -> Dictionary:
+	return _shop
+
+
+func get_resource_node_def(resource_type: String) -> Dictionary:
+	return RESOURCE_NODE_DEFS.get(resource_type, {})
+
+
+func get_item_icon_path(item_id: String) -> String:
+	var item_def: Dictionary = get_item(item_id)
+	if item_def.has("icon"):
+		return String(item_def["icon"])
+	return "res://assets/sprites/icon_%s.png" % item_id
+
+
+func load_texture(res_path: String) -> Texture2D:
+	if res_path.is_empty():
+		return null
+	if _texture_cache.has(res_path):
+		return _texture_cache[res_path]
+	if ResourceLoader.exists(res_path):
+		var tex := ResourceLoader.load(res_path) as Texture2D
+		if tex != null:
+			_texture_cache[res_path] = tex
+			return tex
+	var abs_path: String = ProjectSettings.globalize_path(res_path)
+	if FileAccess.file_exists(abs_path):
+		var img := Image.load_from_file(abs_path)
+		if img != null and not img.is_empty():
+			var dyn_tex := ImageTexture.create_from_image(img)
+			_texture_cache[res_path] = dyn_tex
+			return dyn_tex
+	return null
+
+
+func _load_json_dict(path: String) -> Dictionary:
+	var parsed: Variant = _parse_json_file(path)
+	if parsed is Dictionary:
+		return parsed
+	push_error("DataRegistry: expected Dictionary in %s" % path)
+	return {}
+
+
+func _load_json_array(path: String) -> Array:
+	var parsed: Variant = _parse_json_file(path)
+	if parsed is Array:
+		return parsed
+	push_error("DataRegistry: expected Array in %s" % path)
+	return []
+
+
+func _parse_json_file(path: String) -> Variant:
+	if not FileAccess.file_exists(path):
+		push_error("DataRegistry: missing file %s" % path)
+		return null
+	var text: String = FileAccess.get_file_as_string(path)
+	var json := JSON.new()
+	var err: Error = json.parse(text)
+	if err != OK:
+		push_error("DataRegistry: JSON parse error in %s line %d: %s" % [path, json.get_error_line(), json.get_error_message()])
+		return null
+	return json.data

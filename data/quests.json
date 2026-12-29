@@ -1,0 +1,40 @@
+{
+  "quests": {
+    "quest_wood_wall": {
+      "id": "quest_wood_wall",
+      "npc_id": "npc_guide",
+      "npc_name": "生存导师",
+      "title": "生存第一课：木墙",
+      "intro_text": "英雄，欢迎来到像素镇！先去左侧【草原】用木斧砍树、木镐挖石，按 I 打开混合台把【木头 + 石头】合出 1 个【木墙】交给我吧！",
+      "active_text": "还没合出【木墙】吗？去草原采集 1 个木头和 1 个石头，在混合台放进槽 I 和槽 II 即可（基础成功率 85%）。",
+      "completed_text": "干得漂亮！【木头+木头】能合出木剑，【木剑+石头】能升级成石剑。去找旁边的米菲看看吧！",
+      "require_item": "wood_wall",
+      "require_count": 1,
+      "reward_coins": 50,
+      "reward_items": [
+        {"item_id": "hp_potion", "count": 2}
+      ]
+    },
+    "quest_slime_jelly": {
+      "id": "quest_slime_jelly",
+      "npc_id": "npc_miffie",
+      "npc_name": "米菲 Miffie",
+      "title": "米菲的果冻收集",
+      "intro_text": "嗨！草原上的绿史莱姆会掉落【史莱姆果冻】，帮我收集 10 个果冻，我就把祖传的【合成秘籍 I】送给你！",
+      "active_text": "还需要凑够 10 个【史莱姆果冻】哦！合一把木剑或石剑刷史莱姆会快很多~",
+      "completed_text": "太感谢啦！这本【合成秘籍 I】归你了——按秘籍合成能直接 +50% 成功率，去右侧【毒界】打造毒牙刃挑战剧毒史莱姆王吧！",
+      "require_item": "jelly",
+      "require_count": 10,
+      "reward_coins": 100,
+      "reward_items": [
+        {"item_id": "combo_book_1", "count": 1}
+      ]
+    }
+  },
+  "shop": {
+    "npc_id": "npc_merchant",
+    "npc_name": "杂货商人",
+    "greeting": "多余的战利品可以卖给我换像素币，去毒界前别忘了备几瓶红药和混合卷轴！",
+    "stock": ["hp_potion", "combo_scroll", "wood", "stone"]
+  }
+}
