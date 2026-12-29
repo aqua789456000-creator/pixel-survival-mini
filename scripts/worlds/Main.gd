@@ -1,0 +1,229 @@
+extends Node2D
+## Root scene assembler: manages WorldContainer, 4 UI overlays on CanvasLayer, map switching, modal state, and hotkeys.
+
+const MAP_SCENES: Dictionary = {
+	"pixel_town": "res://scenes/worlds/PixelTown.tscn",
+	"grasslands": "res://scenes/worlds/Grasslands.tscn",
+	"darklands": "res://scenes/worlds/Darklands.tscn"
+}
+
+const HUD_SCENE_PATH: String = "res://scenes/ui/HUD.tscn"
+const INV_MODAL_SCENE_PATH: String = "res://scenes/ui/InventoryCraftModal.tscn"
+const NPC_MODAL_SCENE_PATH: String = "res://scenes/ui/NpcDialogModal.tscn"
+const PAUSE_MENU_SCENE_PATH: String = "res://scenes/ui/PauseMenu.tscn"
+
+var current_map_id: String = "pixel_town"
+var current_world: Node2D = null
+
+var _world_container: Node2D = null
+var _ui_layer: CanvasLayer = null
+var _hud: Control = null
+var _inv_modal: Control = null
+var _npc_modal: Control = null
+var _pause_menu: Control = null
+
+
+func _ready() -> void:
+	get_tree().set_meta("modal_open", false)
+
+	_world_container = Node2D.new()
+	_world_container.name = "WorldContainer"
+	add_child(_world_container)
+
+	_ui_layer = CanvasLayer.new()
+	_ui_layer.name = "UILayer"
+	_ui_layer.layer = 10
+	add_child(_ui_layer)
+
+	_mount_ui_scenes()
+	_connect_signals()
+
+	if SaveManager.has_save():
+		SaveManager.load_game()
+
+	var initial_map: String = SaveManager.current_map
+	if not MAP_SCENES.has(initial_map):
+		initial_map = "pixel_town"
+	load_map(initial_map)
+
+
+func _exit_tree() -> void:
+	if EventBus.scene_change_requested.is_connected(_on_scene_change_requested):
+		EventBus.scene_change_requested.disconnect(_on_scene_change_requested)
+	if EventBus.combo_book_opened.is_connected(_on_combo_book_opened):
+		EventBus.combo_book_opened.disconnect(_on_combo_book_opened)
+
+
+func _mount_ui_scenes() -> void:
+	_hud = _instantiate_ui(HUD_SCENE_PATH, "HUD")
+	_inv_modal = _instantiate_ui(INV_MODAL_SCENE_PATH, "InventoryCraftModal")
+	_npc_modal = _instantiate_ui(NPC_MODAL_SCENE_PATH, "NpcDialogModal")
+	_pause_menu = _instantiate_ui(PAUSE_MENU_SCENE_PATH, "PauseMenu")
+
+	if is_instance_valid(_hud):
+		if _hud.has_signal("inventory_button_pressed"):
+			_hud.inventory_button_pressed.connect(_toggle_inventory_modal)
+		if _hud.has_signal("pause_button_pressed"):
+			_hud.pause_button_pressed.connect(_toggle_pause_menu)
+
+	for modal in [_inv_modal, _npc_modal, _pause_menu]:
+		if is_instance_valid(modal):
+			if modal.has_signal("modal_opened"):
+				modal.modal_opened.connect(_on_any_modal_opened.bind(modal))
+			if modal.has_signal("modal_closed"):
+				modal.modal_closed.connect(_sync_modal_meta)
+
+
+func _instantiate_ui(scene_path: String, fallback_name: String) -> Control:
+	if not ResourceLoader.exists(scene_path):
+		push_warning("Main: missing UI scene %s" % scene_path)
+		return null
+	var packed := ResourceLoader.load(scene_path) as PackedScene
+	if packed == null:
+		return null
+	var inst := packed.instantiate() as Control
+	if inst != null:
+		inst.name = fallback_name
+		_ui_layer.add_child(inst)
+	return inst
+
+
+func _connect_signals() -> void:
+	EventBus.scene_change_requested.connect(_on_scene_change_requested)
+	EventBus.combo_book_opened.connect(_on_combo_book_opened)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("pause"):
+		get_viewport().set_input_as_handled()
+		AudioManager.play_sfx("sfx_ui_click")
+		if _is_modal_visible(_inv_modal) or _is_modal_visible(_npc_modal):
+			_close_modal_safe(_inv_modal)
+			_close_modal_safe(_npc_modal)
+			_sync_modal_meta()
+		elif _is_modal_visible(_pause_menu):
+			_close_modal_safe(_pause_menu)
+			_sync_modal_meta()
+		else:
+			if is_instance_valid(_pause_menu) and _pause_menu.has_method("open_modal"):
+				_pause_menu.open_modal()
+		return
+
+	if event.is_action_pressed("inventory"):
+		get_viewport().set_input_as_handled()
+		if _is_modal_visible(_pause_menu):
+			return
+		AudioManager.play_sfx("sfx_ui_click")
+		_toggle_inventory_modal()
+		return
+
+	if event.is_action_pressed("return_town"):
+		if _any_modal_open():
+			return
+		get_viewport().set_input_as_handled()
+		AudioManager.play_sfx("sfx_ui_click")
+		if current_map_id != "pixel_town":
+			EventBus.toast_requested.emit("正在返回像素镇...")
+			EventBus.scene_change_requested.emit("pixel_town")
+		else:
+			EventBus.toast_requested.emit("已在像素镇中")
+		return
+
+
+func load_map(map_id: String) -> void:
+	var target_id: String = map_id if MAP_SCENES.has(map_id) else "pixel_town"
+	_close_all_modals()
+
+	current_map_id = target_id
+	SaveManager.current_map = target_id
+
+	# Clear any leftover boss HP bar & poison state HUD
+	EventBus.boss_hp_changed.emit("", 0, 1, false)
+	EventBus.player_poison_changed.emit(false)
+	if is_instance_valid(_hud) and _hud.has_method("hide_boss_bar"):
+		_hud.hide_boss_bar()
+
+	# Cleanly remove old world before adding new one to prevent duplicate player group/physics overlap
+	for child in _world_container.get_children():
+		_world_container.remove_child(child)
+		child.queue_free()
+	current_world = null
+
+	var scene_path: String = String(MAP_SCENES[target_id])
+	if ResourceLoader.exists(scene_path):
+		var packed := ResourceLoader.load(scene_path) as PackedScene
+		if packed != null:
+			var world_inst := packed.instantiate() as Node2D
+			if world_inst != null:
+				_world_container.add_child(world_inst)
+				current_world = world_inst
+
+	if is_instance_valid(_hud) and _hud.has_method("set_map_name"):
+		_hud.set_map_name(target_id)
+
+
+func _toggle_inventory_modal() -> void:
+	if _is_modal_visible(_inv_modal):
+		_close_modal_safe(_inv_modal)
+	else:
+		_close_modal_safe(_npc_modal)
+		_close_modal_safe(_pause_menu)
+		if is_instance_valid(_inv_modal) and _inv_modal.has_method("open_modal"):
+			_inv_modal.open_modal(false)
+	_sync_modal_meta()
+
+
+func _toggle_pause_menu() -> void:
+	if _is_modal_visible(_pause_menu):
+		_close_modal_safe(_pause_menu)
+	else:
+		_close_modal_safe(_inv_modal)
+		_close_modal_safe(_npc_modal)
+		if is_instance_valid(_pause_menu) and _pause_menu.has_method("open_modal"):
+			_pause_menu.open_modal()
+	_sync_modal_meta()
+
+
+func _on_combo_book_opened() -> void:
+	_close_modal_safe(_npc_modal)
+	_close_modal_safe(_pause_menu)
+	if is_instance_valid(_inv_modal) and _inv_modal.has_method("open_modal"):
+		_inv_modal.open_modal(true)
+	_sync_modal_meta()
+
+
+func _on_any_modal_opened(opened_modal: Control) -> void:
+	for m in [_inv_modal, _npc_modal, _pause_menu]:
+		if m != opened_modal and _is_modal_visible(m):
+			_close_modal_safe(m)
+	_sync_modal_meta()
+
+
+func _close_all_modals() -> void:
+	_close_modal_safe(_inv_modal)
+	_close_modal_safe(_npc_modal)
+	_close_modal_safe(_pause_menu)
+	_sync_modal_meta()
+
+
+func _close_modal_safe(modal: Control) -> void:
+	if is_instance_valid(modal) and modal.has_method("close_modal"):
+		modal.close_modal()
+
+
+func _is_modal_visible(modal: Control) -> bool:
+	return is_instance_valid(modal) and modal.visible
+
+
+func _any_modal_open() -> bool:
+	return _is_modal_visible(_inv_modal) or _is_modal_visible(_npc_modal) or _is_modal_visible(_pause_menu)
+
+
+func _sync_modal_meta() -> void:
+	get_tree().set_meta("modal_open", _any_modal_open())
+
+
+func _on_scene_change_requested(map_id: String) -> void:
+	var target_id: String = map_id if MAP_SCENES.has(map_id) else "pixel_town"
+	SaveManager.current_map = target_id
+	call_deferred("load_map", target_id)
