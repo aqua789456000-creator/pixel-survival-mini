@@ -5,6 +5,9 @@ extends CharacterBody2D
 
 const EntityVFX = preload("res://scripts/entities/EntityVFX.gd")
 const PLACED_WALL_SCENE: PackedScene = preload("res://scenes/entities/PlacedWall.tscn")
+const SPIKE_TRAP_SCENE: PackedScene = preload("res://scenes/entities/SpikeTrap.tscn")
+const ARROW_TURRET_SCENE: PackedScene = preload("res://scenes/entities/ArrowTurret.tscn")
+const PET_COMPANION_SCENE: PackedScene = preload("res://scenes/entities/PetCompanion.tscn")
 
 const PLAYER_SPRITE_PATH: String = "res://assets/sprites/player_sheet.png"
 const MOVE_SPEED: float = 115.0
@@ -25,6 +28,7 @@ var _collision_shape: CollisionShape2D = null
 var _camera: Camera2D = null
 var _action_area: Area2D = null
 var _action_shape: CollisionShape2D = null
+var _pet_node: Node2D = null
 var _nodes_built: bool = false
 
 var _spawn_position: Vector2 = Vector2.ZERO
@@ -63,6 +67,16 @@ func _ready() -> void:
 
 	if not EventBus.game_loaded.is_connected(_on_game_loaded):
 		EventBus.game_loaded.connect(_on_game_loaded)
+	if not EventBus.pet_changed.is_connected(_on_pet_changed):
+		EventBus.pet_changed.connect(_on_pet_changed)
+
+	_sync_pet_companion(PetManager.get_active_pet_id())
+
+
+func _exit_tree() -> void:
+	if _pet_node != null and is_instance_valid(_pet_node):
+		_pet_node.queue_free()
+	_pet_node = null
 
 
 func set_spawn_position(pos: Vector2) -> void:
@@ -71,6 +85,8 @@ func set_spawn_position(pos: Vector2) -> void:
 	global_position = pos
 	velocity = Vector2.ZERO
 	_knockback_vx = 0.0
+	if _pet_node != null and is_instance_valid(_pet_node):
+		_pet_node.global_position = pos + Vector2(-_facing_dir * 20.0, -8.0)
 
 
 func heal(amount: int) -> void:
@@ -183,6 +199,38 @@ func _on_game_loaded() -> void:
 		current_hp = max_hp
 	_clear_poison()
 	EventBus.player_hp_changed.emit(current_hp, max_hp)
+	_sync_pet_companion(PetManager.get_active_pet_id())
+
+
+func _on_pet_changed(active_pet_id: String) -> void:
+	_sync_pet_companion(active_pet_id)
+
+
+func _sync_pet_companion(active_pet_id: String) -> void:
+	if active_pet_id.is_empty():
+		if _pet_node != null and is_instance_valid(_pet_node):
+			_pet_node.queue_free()
+		_pet_node = null
+		return
+
+	if _pet_node != null and is_instance_valid(_pet_node) and not _pet_node.is_queued_for_deletion():
+		if _pet_node.has_method("setup_pet"):
+			_pet_node.setup_pet(active_pet_id, self)
+		return
+
+	var parent_node: Node = get_parent()
+	if parent_node == null:
+		return
+
+	var pet := PET_COMPANION_SCENE.instantiate() as Node2D
+	if pet == null:
+		return
+	var spawn_world: Vector2 = global_position + Vector2(-_facing_dir * 22.0, -10.0)
+	pet.position = (parent_node as Node2D).to_local(spawn_world) if parent_node is Node2D else spawn_world
+	if pet.has_method("setup_pet"):
+		pet.setup_pet(active_pet_id, self)
+	_pet_node = pet
+	parent_node.call_deferred("add_child", pet)
 
 
 func _physics_process(delta: float) -> void:
@@ -313,7 +361,7 @@ func _handle_action_input() -> void:
 	var category: String = String(item_def.get("category", ""))
 
 	# Single-click actions should not repeat while mouse/key is held down
-	if category in ["consumable", "placeable", "book"]:
+	if category in ["consumable", "placeable", "book", "egg"]:
 		if not just_pressed:
 			return
 
@@ -351,7 +399,11 @@ func _use_active_item(item_def: Dictionary) -> void:
 			var poison_dps: int = int(item_def.get("poison_dps", 0))
 			var poison_dur: float = float(item_def.get("poison_duration", 0.0))
 			var arc_col := Color(1.0, 0.96, 0.80, 0.92)
-			if poison_dps > 0:
+			var arc_radius: float = 21.0
+			if item_id == "flame_greatsword":
+				arc_col = Color(1.0, 0.46, 0.14, 0.96)
+				arc_radius = 24.0
+			elif poison_dps > 0:
 				arc_col = Color(0.68, 0.98, 0.42, 0.95)
 			elif item_id == "stone_sword":
 				arc_col = Color(0.86, 0.92, 1.0, 0.92)
@@ -360,7 +412,7 @@ func _use_active_item(item_def: Dictionary) -> void:
 				global_position + Vector2(_facing_dir * 14.0, -14.0),
 				_facing_dir,
 				arc_col,
-				21.0
+				arc_radius
 			)
 			_hit_monsters_in_sector(atk, poison_dps, poison_dur)
 			_hit_resources_in_sector("weapon", maxi(3, atk), true)
@@ -377,12 +429,17 @@ func _use_active_item(item_def: Dictionary) -> void:
 
 		"placeable":
 			_attack_cooldown = 0.35
-			_try_place_wall(item_id, item_def)
+			_try_place_item(item_id, item_def)
 
 		"book":
 			_attack_cooldown = 0.30
 			AudioManager.play_sfx("sfx_ui_click")
 			EventBus.combo_book_opened.emit()
+
+		"egg":
+			_attack_cooldown = 0.30
+			AudioManager.play_sfx("sfx_ui_click")
+			EventBus.smelt_modal_requested.emit("pet")
 
 		_:
 			# Bare hand or non-usable material: light punch & herb gathering
@@ -400,31 +457,61 @@ func _use_active_item(item_def: Dictionary) -> void:
 			_hit_monsters_in_sector(2, 0, 0.0)
 
 
-func _try_place_wall(item_id: String, item_def: Dictionary) -> void:
+func _try_place_item(item_id: String, item_def: Dictionary) -> void:
 	var parent_node: Node = get_parent()
 	if parent_node == null:
 		return
+	var place_type: String = String(item_def.get("place_type", item_id))
 	var place_pos := Vector2(global_position.x + _facing_dir * 22.0, global_position.y)
-	# Avoid stacking two walls on the exact same spot
+
+	var check_group: String = "placed_traps" if place_type == "spike_trap" else "placed_walls"
+	var min_spacing: float = 14.0 if place_type == "arrow_turret" else 12.0
 	if get_tree() != null:
-		for node in get_tree().get_nodes_in_group("placed_walls"):
-			if node is Node2D and (node as Node2D).global_position.distance_to(place_pos) < 12.0:
-				EventBus.toast_requested.emit("此处已有木墙！")
+		for node in get_tree().get_nodes_in_group(check_group):
+			if node is Node2D and (node as Node2D).global_position.distance_to(place_pos) < min_spacing:
+				EventBus.toast_requested.emit("此处已有防御设施！")
 				return
+
 	if not InventoryManager.remove_item(item_id, 1):
 		return
-	var wall := PLACED_WALL_SCENE.instantiate() as Node2D
-	if wall == null:
+
+	var placed: Node2D = null
+	var label_text: String = "放置木墙"
+	var label_y: float = -34.0
+
+	match place_type:
+		"spike_trap":
+			placed = SPIKE_TRAP_SCENE.instantiate() as Node2D
+			if placed != null and placed.has_method("setup_trap"):
+				placed.setup_trap(int(item_def.get("trap_damage", 10)), int(item_def.get("trap_hp", 90)))
+			label_text = "放置木刺陷阱"
+			label_y = -24.0
+		"arrow_turret":
+			placed = ARROW_TURRET_SCENE.instantiate() as Node2D
+			if placed != null and placed.has_method("setup_turret"):
+				placed.setup_turret(
+					int(item_def.get("turret_damage", 14)),
+					float(item_def.get("turret_interval", 1.1)),
+					float(item_def.get("turret_range", 170.0)),
+					int(item_def.get("trap_hp", 120))
+				)
+			label_text = "放置自动弩塔"
+			label_y = -30.0
+		_:
+			placed = PLACED_WALL_SCENE.instantiate() as Node2D
+			if placed != null and placed.has_method("setup_wall"):
+				placed.setup_wall(int(item_def.get("wall_hp", 50)))
+
+	if placed == null:
 		return
-	wall.position = (parent_node as Node2D).to_local(place_pos) if parent_node is Node2D else place_pos
-	if wall.has_method("setup_wall"):
-		wall.setup_wall(int(item_def.get("wall_hp", 50)))
-	parent_node.call_deferred("add_child", wall)
+
+	placed.position = (parent_node as Node2D).to_local(place_pos) if parent_node is Node2D else place_pos
+	parent_node.call_deferred("add_child", placed)
 	AudioManager.play_sfx("sfx_chop")
 	EntityVFX.spawn_floating_text(
 		parent_node,
-		place_pos + Vector2(0.0, -34.0),
-		"放置木墙",
+		place_pos + Vector2(0.0, label_y),
+		label_text,
 		Color(0.95, 0.85, 0.55)
 	)
 

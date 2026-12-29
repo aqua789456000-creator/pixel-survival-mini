@@ -22,7 +22,9 @@ const COL_BTN_DISABLED: Color = Color("#1d2030")
 const MAP_DISPLAY_NAMES: Dictionary = {
 	"pixel_town": "像素镇",
 	"grasslands": "翠绿草原",
-	"darklands": "剧毒暗界"
+	"darklands": "剧毒暗界",
+	"arena": "烈焰竞技场",
+	"survival": "昼夜生存战"
 }
 
 const FALLBACK_CATEGORY_COLORS: Dictionary = {
@@ -33,7 +35,8 @@ const FALLBACK_CATEGORY_COLORS: Dictionary = {
 	"placeable": Color("#b4834b"),
 	"consumable": Color("#e43b44"),
 	"special": Color("#feae34"),
-	"book": Color("#b55088")
+	"book": Color("#b55088"),
+	"egg": Color("#ff77a8")
 }
 
 

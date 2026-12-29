@@ -1578,15 +1578,735 @@ def gen_icons() -> None:
     ], {"B": "umber", "P": "purple_dark", "R": "crimson", "Y": "gold", "G": "lime", "W": "white", "C": "cream"})
 
 
+# =============================================================================
+# 6. WAVE 2 ASSETS (13 ICONS + 12 WORLD/ENTITY/PET/BOSS = 25 NEW PNGS -> 68 TOTAL)
+# =============================================================================
+
+def gen_wave2_icons() -> None:
+    def save_icon(name: str, grid: Sequence[str], cmap: Dict[str, str], outline: str = "ink") -> None:
+        c = PixelCanvas(16, 16)
+        c.blit_grid(grid, cmap)
+        if outline:
+            c.add_outline(outline)
+        c.save(f"icon_{name}.png")
+
+    # 1. coal
+    save_icon("coal", [
+        "................",
+        "................",
+        "................",
+        "......DDD.......",
+        "....DDSSSDD.....",
+        "...DSSNNNNND....",
+        "..DSNNNNNNKND...",
+        "..DNNNNKKKKKND..",
+        "..DKKNNKKOOKKD..",
+        "...KKKKKKOKKD...",
+        "....KKKKKKKK....",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+    ], {"D": "slate", "S": "silver", "N": "slate_dark", "K": "navy", "O": "orange"})
+
+    # 2. iron_bar
+    save_icon("iron_bar", [
+        "................",
+        "................",
+        "................",
+        "................",
+        "......WWWWWSS...",
+        "....WWSSSSSSLD..",
+        "..WWSSSSSSSSLL..",
+        "..SSLLLLLLLLDD..",
+        "..SLLDDDDDDDDD..",
+        "..DDDDDDDDDDNN..",
+        "...DDDDNNNNN....",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+    ], {"W": "white", "S": "silver", "L": "steel", "D": "slate", "N": "slate_dark"})
+
+    # 3. dark_bar
+    save_icon("dark_bar", [
+        "................",
+        "................",
+        "................",
+        "................",
+        "......MMMMMWW...",
+        "....MMLLLLMPPD..",
+        "..MMPPLLLMPPNN..",
+        "..PPNNNNLLNNDD..",
+        "..PNNDDDLLDDDD..",
+        "..DDDDDDLLDDNN..",
+        "...DDDDDNNDD....",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+    ], {"M": "magenta", "W": "white", "L": "lime", "P": "purple_dark", "N": "navy", "D": "slate_dark"})
+
+    # 4. fire_gem
+    save_icon("fire_gem", [
+        "................",
+        ".......Y........",
+        "......YWY.......",
+        ".....YWGGY......",
+        "....OGGWWGO.....",
+        "...ROGGYYGOR....",
+        "..ROOGYYYYGOR...",
+        "..RROOOGGOORR...",
+        "...RRROOORRR....",
+        "....RRRCORR.....",
+        ".....RCCCR......",
+        "......CRC.......",
+        ".......C........",
+        "................",
+        "................",
+        "................",
+    ], {"Y": "yellow", "W": "white", "G": "gold", "O": "orange", "R": "red", "C": "crimson"})
+
+    # 5. honey_bug
+    save_icon("honey_bug", [
+        "................",
+        "................",
+        "...WW.....WW....",
+        "..WCCW...WCCW...",
+        "...WWCGYGCWW....",
+        ".....GGYGG......",
+        "....GOYYYOG.....",
+        "...OOMGGGMOO....",
+        "...OOGGGGOOO....",
+        "....OOMMMOO.....",
+        ".....OYYOO......",
+        "......OO........",
+        "................",
+        "................",
+        "................",
+        "................",
+    ], {"W": "white", "C": "cyan", "Y": "yellow", "G": "gold", "O": "orange", "M": "umber"})
+
+    # 6. pretzel
+    save_icon("pretzel", [
+        "................",
+        "................",
+        "....TTTWWTTT....",
+        "...TBBTTTTBBT...",
+        "..TBM.TBW.MBT...",
+        "..TB..TBBT.BT...",
+        "..TBW.BBBB.WT...",
+        "...TBTTTTTTBT...",
+        "...TMBTTWTTMT...",
+        "....TBMMMMBT....",
+        ".....TBBBBT.....",
+        "......TTTT......",
+        "................",
+        "................",
+        "................",
+        "................",
+    ], {"T": "terracotta", "B": "bronze", "M": "umber", "W": "cream"})
+
+    # 7. iron_pickaxe
+    save_icon("iron_pickaxe", [
+        "................",
+        "................",
+        "....WWWWSS......",
+        "...WWSSSSLSSS...",
+        ".....SSLLDLSSW..",
+        ".......HMLDSSL..",
+        "......HM...LD...",
+        ".....HM.....L...",
+        "....HM..........",
+        "...HM...........",
+        "..HM............",
+        "..H.............",
+        "................",
+        "................",
+        "................",
+        "................",
+    ], {"W": "white", "S": "silver", "L": "steel", "D": "slate", "M": "umber", "H": "bronze"})
+
+    # 8. iron_shield
+    save_icon("iron_shield", [
+        "................",
+        "....WWWWWW......",
+        "...WSSSSSSW.....",
+        "..WSBBBBBBDS....",
+        "..WSBYYYYBDS....",
+        "..WSBYWWYBDS....",
+        "..WSBYYYYBDS....",
+        "..WSBBBBBBDS....",
+        "..WSSDDDDDDS....",
+        "...WSDDDDDS.....",
+        "...WSSDDDDS.....",
+        "....WSDDDS......",
+        ".....WSSD.......",
+        "......SS........",
+        "................",
+        "................",
+    ], {"W": "white", "S": "silver", "D": "slate", "B": "blue_dark", "Y": "gold"})
+
+    # 9. flame_greatsword
+    save_icon("flame_greatsword", [
+        "................",
+        "...........WW...",
+        "..........WYWO..",
+        ".........WYGRO..",
+        "........WYGRRO..",
+        ".......WYGRRO...",
+        "..OO..WYGRRO....",
+        "..OYOWYGRRO.....",
+        "...OGYYRRO......",
+        "....OGGGO.......",
+        "...HH.OO........",
+        "..HH............",
+        ".GG.............",
+        "................",
+        "................",
+        "................",
+    ], {"W": "white", "Y": "yellow", "G": "gold", "O": "orange", "R": "red", "H": "slate_dark"})
+
+    # 10. spike_trap
+    save_icon("spike_trap", [
+        "................",
+        "................",
+        "................",
+        ".......W........",
+        "...W..WS...W....",
+        "..WS..WS..WS....",
+        "..WL..WL..WL....",
+        "..SL..SL..SL....",
+        "..SL..SL..SL....",
+        ".TTTTTTTTTTTT...",
+        ".BBBBBBBBBBBB...",
+        ".MMMMMMMMMMMM...",
+        "................",
+        "................",
+        "................",
+        "................",
+    ], {"W": "white", "S": "silver", "L": "steel", "T": "tan", "B": "bronze", "M": "umber"})
+
+    # 11. arrow_turret
+    save_icon("arrow_turret", [
+        "................",
+        "................",
+        "....SS..W.......",
+        "...SLSSSWWW.....",
+        "...LLLLLLLLSS...",
+        "...SLSSSWWW.....",
+        "....SS..W.......",
+        ".....TBBT.......",
+        "....TBBBBT......",
+        "...TTMMMMTT.....",
+        "..TTB.MM.BTT....",
+        "..MM..MM..MM....",
+        "................",
+        "................",
+        "................",
+        "................",
+    ], {"W": "white", "S": "silver", "L": "steel", "T": "tan", "B": "bronze", "M": "umber"})
+
+    # 12. slime_egg
+    save_icon("slime_egg", [
+        "................",
+        "................",
+        "......LLLL......",
+        ".....LWLLLG.....",
+        "....LWLLLLGG....",
+        "...LLLLGGLLGG...",
+        "...LLLGGGLLGG...",
+        "..LLLLLLLLLLGF..",
+        "..LLLLGGLLLGGF..",
+        "..GLLGGGGLLGGF..",
+        "...GGGGGGGGFF...",
+        "....GGGGFFFF....",
+        ".....FFFFFF.....",
+        "................",
+        "................",
+        "................",
+    ], {"W": "white", "L": "lime", "G": "green", "F": "forest"}, outline="pine")
+
+    # 13. venom_egg
+    save_icon("venom_egg", [
+        "................",
+        "................",
+        "......MMMM......",
+        ".....MWMMPP.....",
+        "....MMMLMMPP....",
+        "...MMMLLMPPPP...",
+        "...MMMLMMLPPP...",
+        "..MMMMMMLMMMPN..",
+        "..PPMMLLLLMPPN..",
+        "..PPPMMLLMPPPN..",
+        "...PPPPMMPPPN...",
+        "....PPPPNNNN....",
+        ".....NNNNNN.....",
+        "................",
+        "................",
+        "................",
+    ], {"W": "white", "M": "magenta", "P": "purple_dark", "N": "navy", "L": "lime"})
+
+
+def gen_wave2_world_and_entities() -> None:
+    # 14. npc_gatekeeper.png (32x32) — stout Furnace Gatekeeper blacksmith
+    gk = PixelCanvas(32, 32)
+    _draw_human_base(
+        gk, ox=0, oy=0,
+        hair="slate_dark", hair_hi="slate",
+        skin="tan", skin_sh="clay",
+        tunic="rust", tunic_hi="terracotta",
+        pants="slate_dark", boot="umber",
+        leg_mode="idle",
+    )
+    # Heavy leather smithing apron over tunic
+    gk.box(10, 17, 12, 10, "umber")
+    gk.line(11, 18, 11, 25, "bronze")
+    gk.box(14, 19, 4, 3, "gold")
+    # Iron shoulder pauldrons
+    gk.box(8, 16, 4, 4, "steel")
+    gk.line(8, 16, 11, 16, "silver")
+    gk.box(20, 16, 4, 4, "steel")
+    gk.line(20, 16, 23, 16, "silver")
+    # Blacksmith headband/helm with glowing amber goggles
+    gk.box(8, 5, 16, 4, "slate_dark")
+    gk.line(9, 5, 22, 5, "steel")
+    gk.box(10, 6, 4, 3, "gold")
+    gk.box(18, 6, 4, 3, "gold")
+    gk.set(11, 7, "yellow")
+    gk.set(19, 7, "yellow")
+    # Forging tongs with glowing ember tip on right hand
+    gk.line(24, 21, 27, 11, "steel")
+    gk.line(25, 21, 28, 11, "slate")
+    gk.box(26, 9, 3, 3, "orange")
+    gk.set(27, 10, "yellow")
+    gk.add_outline("ink")
+    gk.save("npc_gatekeeper.png")
+
+    # 15-16. prop_furnace_idle.png & prop_furnace_lit.png (32x32)
+    def build_furnace(lit: bool) -> PixelCanvas:
+        f = PixelCanvas(32, 32)
+        # Chimney top
+        f.box(12, 2, 8, 8, "slate_dark")
+        f.box(13, 2, 5, 8, "slate")
+        f.box(10, 1, 12, 3, "steel")
+        f.line(10, 1, 21, 1, "silver")
+        if lit:
+            # Smoke & rising embers
+            f.set(15, 1, "silver")
+            f.set(18, 1, "orange")
+            f.set(8, 3, "yellow")
+            f.set(24, 4, "orange")
+        # Stone furnace dome body
+        f.box(4, 10, 24, 19, "slate_dark")
+        f.box(5, 9, 22, 20, "slate")
+        f.line(6, 9, 25, 9, "silver")
+        # Stone brick pattern & rivets
+        for by in [12, 18, 24]:
+            f.line(5, by, 26, by, "navy")
+        for bx in [11, 21]:
+            f.line(bx, 9, bx, 12, "navy")
+            f.line(bx - 3, 12, bx - 3, 18, "navy")
+        # Heavy stone base pedestal
+        f.box(2, 27, 28, 4, "navy")
+        f.box(3, 26, 26, 3, "slate_dark")
+        f.line(3, 26, 28, 26, "steel")
+        # Side coal hopper box
+        f.box(23, 20, 6, 6, "umber")
+        f.set(24, 19, "ink")
+        f.set(25, 19, "slate_dark")
+        f.set(26, 19, "navy")
+        f.set(27, 19, "orange" if lit else "slate")
+        # Arched firebox mouth
+        f.box(9, 15, 12, 11, "navy")
+        f.ellipse(14.5, 16.5, 5.5, 4.5, "navy")
+        if lit:
+            f.ellipse(14.5, 20.5, 4.8, 5.2, "crimson")
+            f.ellipse(14.5, 21.0, 3.8, 4.2, "orange")
+            f.ellipse(14.5, 22.0, 2.5, 2.8, "gold")
+            f.box(13, 22, 3, 3, "yellow")
+            f.set(14, 23, "white")
+            # Warm bounce light on iron arch
+            f.line(9, 25, 20, 25, "gold")
+            f.line(8, 17, 8, 25, "orange")
+            f.line(21, 17, 21, 25, "orange")
+        else:
+            f.box(10, 17, 10, 8, "ink")
+            f.box(11, 22, 8, 3, "slate_dark")
+            f.set(12, 23, "slate")
+            f.set(16, 24, "slate")
+            # Cold iron grate bars
+            for gx in [12, 15, 18]:
+                f.line(gx, 16, gx, 25, "slate_dark")
+        f.add_outline("ink")
+        return f
+
+    build_furnace(False).save("prop_furnace_idle.png")
+    build_furnace(True).save("prop_furnace_lit.png")
+
+    # 17. prop_incubator.png (32x32) — cozy straw nest + bronze cradle + heat lamp arch
+    inc = PixelCanvas(32, 32)
+    # Stone pedestal
+    inc.box(5, 25, 22, 5, "slate_dark")
+    inc.box(6, 24, 20, 4, "slate")
+    inc.line(6, 24, 25, 24, "silver")
+    # Arched copper heat lamp frame
+    inc.box(5, 11, 2, 14, "umber")
+    inc.box(25, 11, 2, 14, "umber")
+    inc.box(6, 7, 20, 3, "bronze")
+    inc.line(7, 7, 24, 7, "tan")
+    # Hanging glowing cyan-yellow incubator lamp
+    inc.box(13, 10, 6, 3, "gold")
+    inc.box(14, 12, 4, 2, "yellow")
+    inc.set(15, 12, "white")
+    inc.set(14, 14, "cyan")
+    inc.set(17, 14, "cyan")
+    # Cozy woven golden straw nest bowl
+    inc.ellipse(15.5, 22.0, 10.5, 4.5, "umber")
+    inc.ellipse(15.5, 21.0, 9.5, 3.8, "bronze")
+    inc.ellipse(15.5, 19.8, 8.2, 2.5, "gold")
+    for sx in range(8, 24, 3):
+        inc.line(sx, 19, sx + 1, 22, "yellow")
+    # Cute speckled monster egg nestled inside
+    inc.ellipse(15.5, 18.2, 4.2, 5.2, "green")
+    inc.ellipse(15.0, 17.5, 3.2, 4.0, "lime")
+    inc.set(14, 15, "white")
+    inc.set(17, 18, "forest")
+    inc.set(14, 19, "forest")
+    inc.add_outline("ink")
+    inc.save("prop_incubator.png")
+
+    # 18-19. portal_arena.png & portal_survival.png (32x48)
+    def make_w2_portal(
+        filename: str,
+        arch_dark: str, arch_mid: str, arch_hi: str,
+        trim: str, v_out: str, v_mid: str, v_in: str, spark: str,
+        arena_style: bool = False,
+    ) -> None:
+        p = PixelCanvas(32, 48)
+        p.box(3, 42, 26, 4, arch_dark)
+        p.box(4, 41, 24, 3, arch_mid)
+        p.line(4, 41, 27, 41, arch_hi)
+        # Pillars
+        p.box(4, 15, 6, 26, arch_dark)
+        p.box(5, 15, 4, 26, arch_mid)
+        p.line(5, 15, 5, 40, arch_hi)
+        p.box(22, 15, 6, 26, arch_dark)
+        p.box(23, 15, 4, 26, arch_mid)
+        p.line(23, 15, 23, 40, arch_hi)
+        p.ellipse(15.5, 15.5, 11.5, 11.0, arch_dark)
+        p.ellipse(15.5, 15.5, 10.5, 9.5, arch_mid)
+        p.box(13, 3, 6, 5, arch_hi)
+        p.set(15, 4, spark)
+        if arena_style:
+            # Flame braziers & demon horns
+            p.line(5, 12, 2, 5, "cream")
+            p.line(26, 12, 29, 5, "cream")
+            p.box(2, 22, 3, 3, "orange")
+            p.set(3, 21, "yellow")
+            p.box(27, 22, 3, 3, "orange")
+            p.set(28, 21, "yellow")
+        else:
+            # Fortified steel lanterns & shield crest
+            p.box(1, 20, 4, 5, "cyan")
+            p.set(2, 21, "white")
+            p.box(27, 20, 4, 5, "cyan")
+            p.set(28, 21, "white")
+            p.box(14, 1, 4, 4, "gold")
+        # Inner swirl vortex
+        p.ellipse(15.5, 26.0, 8.0, 15.0, "ink")
+        p.ellipse(15.5, 26.0, 7.2, 14.0, v_out)
+        p.ellipse(15.5, 26.0, 5.2, 11.2, v_mid)
+        p.ellipse(15.5, 25.5, 3.0, 7.2, v_in)
+        for i in range(18):
+            t = i * 0.48
+            sx = int(round(15.5 + math.cos(t) * (1.5 + (i % 5) * 1.1)))
+            sy = int(round(26.0 + math.sin(t) * (2.5 + (i % 6) * 1.8)))
+            p.set(sx, sy, spark if i % 4 == 0 else "white" if i % 6 == 0 else v_in)
+        for ry in [21, 29, 36]:
+            p.set(6, ry, trim)
+            p.set(25, ry, trim)
+        p.add_outline("ink")
+        p.save(filename)
+
+    make_w2_portal(
+        "portal_arena.png",
+        arch_dark="plum_dark", arch_mid="crimson", arch_hi="gold",
+        trim="orange", v_out="crimson", v_mid="orange", v_in="yellow", spark="white",
+        arena_style=True,
+    )
+    make_w2_portal(
+        "portal_survival.png",
+        arch_dark="navy", arch_mid="slate_dark", arch_hi="silver",
+        trim="cyan", v_out="navy", v_mid="blue_dark", v_in="cyan", spark="white",
+        arena_style=False,
+    )
+
+    # 20. res_coal_rock.png (24x24)
+    cr = PixelCanvas(24, 24)
+    cr.ellipse(11.5, 15.0, 9.2, 7.0, "navy")
+    cr.ellipse(10.0, 13.8, 7.0, 5.6, "slate_dark")
+    cr.ellipse(15.2, 16.5, 4.8, 3.8, "navy")
+    cr.ellipse(8.8, 11.4, 4.0, 2.5, "slate")
+    # Glossy black coal seams with crisp steel highlights
+    for chunk in [
+        [(6, 12), (7, 11), (8, 11), (8, 12), (7, 13)],
+        [(12, 10), (13, 10), (14, 11), (13, 12), (12, 12)],
+        [(14, 15), (15, 14), (16, 15), (16, 16), (15, 16)],
+        [(8, 17), (9, 16), (10, 17), (10, 18), (9, 18)],
+    ]:
+        for idx, (vx, vy) in enumerate(chunk):
+            cr.set(vx, vy, "silver" if idx == 0 else "steel" if idx == 1 else "ink")
+    cr.set(14, 15, "orange")  # tiny warm coal fleck
+    cr.add_outline("ink")
+    cr.save("res_coal_rock.png")
+
+    # 21. placed_spike_trap.png (24x16)
+    st = PixelCanvas(24, 16)
+    # 4 sharp upward spikes
+    for sx in [3, 8, 13, 18]:
+        st.line(sx + 1, 3, sx + 1, 11, "white")
+        st.line(sx + 2, 4, sx + 2, 11, "silver")
+        st.line(sx, 7, sx, 11, "steel")
+        st.line(sx + 3, 7, sx + 3, 11, "slate")
+        st.set(sx + 1, 2, "white")
+    # Timber base plank resting solidly at bottom
+    st.box(1, 11, 22, 4, "bronze")
+    st.line(2, 11, 21, 11, "tan")
+    st.line(2, 14, 21, 14, "umber")
+    for rx in [4, 10, 16, 20]:
+        st.set(rx, 12, "silver")
+    st.add_outline("ink")
+    st.save("placed_spike_trap.png")
+
+    # 22. placed_arrow_turret.png (24x24)
+    at = PixelCanvas(24, 24)
+    # Sturdy timber tripod/tower base
+    at.box(7, 13, 10, 9, "umber")
+    at.box(8, 13, 8, 8, "bronze")
+    at.line(8, 13, 8, 20, "terracotta")
+    at.box(4, 20, 16, 3, "slate_dark")
+    at.line(5, 20, 18, 20, "steel")
+    # Iron corner bands & swivel mount
+    at.box(6, 12, 12, 2, "steel")
+    at.line(7, 12, 16, 12, "silver")
+    at.box(10, 9, 4, 4, "slate_dark")
+    # Crossbow horizontal rail & taut steel bow arms pointing RIGHT
+    at.box(6, 7, 12, 3, "bronze")
+    at.line(6, 7, 17, 7, "tan")
+    # Bow prod curve
+    at.box(13, 3, 2, 11, "steel")
+    at.line(13, 3, 13, 13, "silver")
+    # Bowstring pulled back
+    at.line(14, 3, 7, 8, "cream")
+    at.line(14, 13, 7, 8, "cream")
+    # Loaded silver crossbow bolt aiming right
+    at.line(8, 8, 21, 8, "white")
+    at.set(20, 7, "silver")
+    at.set(20, 9, "silver")
+    at.set(22, 8, "white")
+    at.add_outline("ink")
+    at.save("placed_arrow_turret.png")
+
+    # 23. pet_green_slime_sheet.png (64x16: 4 frames of 16x16)
+    p_slime_poses = [
+        (7.5, 14.0, 5.2, 4.4),
+        (7.5, 14.0, 6.2, 3.2),
+        (7.5, 11.0, 4.2, 5.8),
+        (7.5, 13.0, 5.4, 4.0),
+    ]
+    ps_frames = []
+    for cx, by, rx, ry in p_slime_poses:
+        f = PixelCanvas(16, 16)
+        _draw_slime_frame(f, cx, by, rx, ry, "forest", "green", "lime", eye_col="ink", spark="white", cheek="salmon")
+        f.add_outline("pine")
+        ps_frames.append(f)
+    make_sheet(ps_frames, "pet_green_slime_sheet.png")
+
+    # 24. pet_venom_imp_sheet.png (64x16: 4 frames of 16x16)
+    vi_frames = []
+    for idx in range(4):
+        f = PixelCanvas(16, 16)
+        bob = [0, 1, -1, 0][idx]
+        # Flapping bat wings
+        wy = 6 + bob + [-1, -2, 1, 0][idx]
+        f.line(3, wy, 6, 8 + bob, "purple_dark")
+        f.line(2, wy + 1, 5, 9 + bob, "magenta")
+        f.line(12, wy, 9, 8 + bob, "purple_dark")
+        f.line(13, wy + 1, 10, 9 + bob, "magenta")
+        # Round imp body
+        f.ellipse(7.5, 8.5 + bob, 3.6, 4.0, "purple_dark")
+        f.ellipse(7.5, 8.0 + bob, 2.8, 3.0, "magenta")
+        # Tiny cream horns
+        f.set(5, 3 + bob, "cream")
+        f.set(6, 4 + bob, "tan")
+        f.set(10, 3 + bob, "cream")
+        f.set(9, 4 + bob, "tan")
+        # Glowing yellow eyes
+        f.set(6, 8 + bob, "yellow")
+        f.set(9, 8 + bob, "yellow")
+        # Toxic barbed tail
+        f.line(8, 12 + bob, 11, 13 + bob, "green")
+        f.set(12, 12 + bob, "lime")
+        if idx == 3:
+            # Venom cast sparkle
+            f.set(14, 7, "lime")
+            f.set(13, 6, "yellow")
+        f.add_outline("ink")
+        vi_frames.append(f)
+    make_sheet(vi_frames, "pet_venom_imp_sheet.png")
+
+    # 25. boss_arena_demon_sheet.png (256x64: 4 frames of 64x64)
+    demon_frames = []
+    for idx in range(4):
+        f = PixelCanvas(64, 64)
+        bob = [0, 3, -4, 2][idx]
+        wing_lift = [0, 3, -6, 1][idx]
+        # Jagged sweeping bat wings (left & right mirrored)
+        for side in (-1, 1):
+            wx0 = 32 + side * 10
+            # Upper wing bone arching out & up
+            f.line(wx0, 27 + bob, 32 + side * 26, 14 + bob + wing_lift, "crimson")
+            f.line(wx0, 28 + bob, 32 + side * 27, 15 + bob + wing_lift, "plum_dark")
+            f.line(32 + side * 26, 14 + bob + wing_lift, 32 + side * 28, 22 + bob + wing_lift, "plum_dark")
+            # Wing membrane fill
+            for t_step in range(1, 17):
+                u = t_step / 16.0
+                tx = int(round(wx0 + side * (16 * u)))
+                ty_top = int(round((27 + bob) + (-13 + wing_lift) * u))
+                ty_bot = int(round((38 + bob) + (-14 + wing_lift) * u + math.sin(u * math.pi * 2.0) * 2.5))
+                if ty_bot >= ty_top:
+                    f.line(tx, ty_top + 1, tx, ty_bot, "crimson" if t_step % 4 != 0 else "rust")
+                    f.set(tx, ty_top, "orange")
+                    f.set(tx, ty_bot, "plum_dark")
+            # Wing tip claw
+            f.set(32 + side * 26, 13 + bob + wing_lift, "cream")
+
+        # Strong demon legs / airborne rocket jets
+        if idx != 2:
+            leg_h = max(6, 12 - max(0, bob))
+            f.box(22, 46 + bob, 8, leg_h, "plum_dark")
+            f.box(34, 46 + bob, 8, leg_h, "plum_dark")
+            f.box(23, 46 + bob, 6, leg_h - 2, "crimson")
+            f.box(35, 46 + bob, 6, leg_h - 2, "crimson")
+            # Hoofed boots
+            f.box(21, 46 + bob + leg_h - 2, 9, 3, "slate_dark")
+            f.box(34, 46 + bob + leg_h - 2, 9, 3, "slate_dark")
+            f.set(22, 46 + bob + leg_h - 2, "orange")
+            f.set(41, 46 + bob + leg_h - 2, "orange")
+        else:
+            f.box(22, 44 + bob, 7, 8, "crimson")
+            f.box(35, 44 + bob, 7, 8, "crimson")
+            # Fiery launch jets underneath
+            for jx in (25, 38):
+                f.ellipse(jx, 53, 3.8, 5.5, "orange")
+                f.ellipse(jx, 52, 2.2, 3.5, "yellow")
+                f.set(jx, 51, "white")
+
+        # Broad muscular V-taper demon torso (shoulders wider than waist!)
+        for row in range(22):
+            ry = 25 + bob + row
+            if row < 10:
+                hw = 14 - int(row * 0.25)
+            elif row < 17:
+                hw = 11 - int((row - 10) * 0.45)
+            else:
+                hw = 9
+            f.line(32 - hw, ry, 32 + hw, ry, "crimson")
+            if row < 4:
+                f.line(32 - hw + 2, ry, 32 + hw - 2, ry, "red")
+            f.set(32 - hw, ry, "plum_dark")
+            f.set(32 + hw, ry, "plum_dark")
+        # Gold armored waist belt & loincloth tabard
+        f.box(22, 41 + bob, 20, 3, "slate_dark")
+        f.line(23, 41 + bob, 40, 41 + bob, "gold")
+        f.box(30, 41 + bob, 4, 3, "gold")
+        f.box(29, 44 + bob, 6, 5, "crimson")
+        f.line(29, 48 + bob, 34, 48 + bob, "orange")
+
+        # Glowing cracked molten lava chest core
+        f.ellipse(32, 33 + bob, 5.2, 4.8, "plum_dark")
+        f.ellipse(32, 33 + bob, 4.2, 3.8, "orange")
+        f.ellipse(32, 33 + bob, 2.8, 2.5, "yellow")
+        f.box(31, 32 + bob, 2, 2, "white")
+        # Lava ribs
+        f.line(27, 32 + bob, 23, 30 + bob, "orange")
+        f.line(37, 32 + bob, 41, 30 + bob, "orange")
+
+        # Spiked armored shoulder pauldrons & clawed gauntlets
+        arm_dy = -4 if idx == 3 else (2 if idx == 1 else 0)
+        for side in (-1, 1):
+            sx = 32 + side * 14
+            f.ellipse(sx, 27 + bob, 5.0, 4.2, "slate_dark")
+            f.ellipse(sx, 26 + bob, 3.5, 2.8, "steel")
+            f.line(sx + side * 2, 24 + bob, sx + side * 4, 20 + bob, "gold")
+            # Muscular upper arm + clawed fist
+            fx = 32 + side * (17 + (2 if idx == 3 else 0))
+            fy = 34 + bob + arm_dy
+            f.box(fx - 3, fy, 6, 7, "crimson")
+            f.box(fx - 3, fy + 4, 6, 4, "plum_dark")
+            f.set(fx - 2, fy + 7, "orange")
+            f.set(fx, fy + 8, "cream")
+            f.set(fx + 2, fy + 7, "orange")
+
+        # Head with menacing crown/brow + thick CURVED ivory demon horns
+        f.ellipse(32, 19 + bob, 9.0, 7.5, "plum_dark")
+        f.ellipse(32, 18 + bob, 7.8, 6.2, "crimson")
+        f.ellipse(32, 16 + bob, 5.5, 3.5, "red")
+        # Thick curved ram/demon horns (sweeping out then curving UP sharply!)
+        for side in (-1, 1):
+            # Base wedge (3px thick)
+            f.box(32 + side * 7 - (1 if side < 0 else 0), 13 + bob, 3, 4, "tan")
+            f.box(32 + side * 10 - (1 if side < 0 else 0), 11 + bob, 3, 3, "cream")
+            f.box(32 + side * 12 - (1 if side < 0 else 0), 9 + bob, 2, 3, "cream")
+            f.set(32 + side * 13, 8 + bob, "white")
+            f.set(32 + side * 12, 7 + bob, "white")
+            f.set(32 + side * 8, 15 + bob, "bronze")
+        # Fierce burning yellow eyes + angled brows
+        f.box(26, 17 + bob, 4, 3, "ink")
+        f.box(34, 17 + bob, 4, 3, "ink")
+        f.box(27, 18 + bob, 2, 2, "yellow")
+        f.box(35, 18 + bob, 2, 2, "yellow")
+        f.set(27, 18 + bob, "white")
+        f.set(35, 18 + bob, "white")
+        f.line(25, 15 + bob, 30, 17 + bob, "ink")
+        f.line(39, 15 + bob, 34, 17 + bob, "ink")
+        # Roaring jagged flame maw
+        f.box(27, 22 + bob, 10, 3, "ink")
+        f.line(28, 23 + bob, 36, 23 + bob, "orange")
+        f.set(28, 22 + bob, "white")
+        f.set(35, 22 + bob, "white")
+
+        # Frame 1 charge aura / Frame 3 ground flame shockwaves
+        if idx == 1:
+            for cx, cy in [(14, 29), (48, 29), (31, 7)]:
+                f.box(cx, cy + bob, 3, 3, "orange")
+                f.set(cx + 1, cy + bob + 1, "yellow")
+        if idx == 3:
+            for sx in [3, 7, 11, 50, 54, 58]:
+                f.box(sx, 56, 3, 4, "orange")
+                f.set(sx + 1, 54, "yellow")
+                f.set(sx + 1, 58, "red")
+            f.line(2, 60, 16, 60, "gold")
+            f.line(48, 60, 62, 60, "gold")
+        f.add_outline("ink")
+        demon_frames.append(f)
+    make_sheet(demon_frames, "boss_arena_demon_sheet.png")
+
+
 def main() -> None:
     SPRITES_DIR.mkdir(parents=True, exist_ok=True)
-    # Remove only stale PNGs? No, overwrite cleanly.
     gen_tiles()
     gen_town_and_portals()
     gen_resources()
     gen_characters_and_npcs()
     gen_monsters()
     gen_icons()
+    gen_wave2_icons()
+    gen_wave2_world_and_entities()
     pngs = sorted(SPRITES_DIR.glob("*.png"))
     print(f"[gen_assets] Generated {len(pngs)} Endesga-32 pixel sprites in {SPRITES_DIR}")
 

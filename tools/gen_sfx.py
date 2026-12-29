@@ -362,6 +362,124 @@ def sfx_ui_click() -> List[float]:
     return render(0.045, fn)
 
 
+def sfx_smelt_done() -> List[float]:
+    """Metallic anvil chime + warm rising major triad when a furnace finishes smelting."""
+    lfsr = LFSRNoise(short_mode=True, seed=0x8F2A)
+    notes: List[Tuple[float, float, float, float]] = [
+        (0.00, 0.22, 1318.51, 329.63),   # E6 metallic ring strike
+        (0.11, 0.14, 1046.50, 523.25),   # C6 / C5
+        (0.20, 0.14, 1318.51, 659.25),   # E6 / E5
+        (0.29, 0.28, 1567.98, 783.99),   # G6 / G5 warm shimmer
+    ]
+    phases = [[0.0, 0.0, 0.0] for _ in notes]
+
+    def fn(t: float, _u: float) -> float:
+        acc = 0.0
+        # Crisp initial anvil spark transient
+        if t < 0.025:
+            acc += lfsr.sample(15000.0) * env_punch(t, 0.001, 0.004, 0.020, punch=0.8) * 0.42
+        for idx, (st, dur, lf, bf) in enumerate(notes):
+            lt = t - st
+            if 0.0 <= lt < dur:
+                p = phases[idx]
+                p[0] += lf / SAMPLE_RATE
+                p[1] += bf / SAMPLE_RATE
+                p[2] += (lf * 1.503) / SAMPLE_RATE  # Anvil overtone
+                en = env_punch(lt, 0.002, dur * 0.22, dur * 0.78, punch=0.45)
+                sig = osc_pulse(p[0], 0.125) * 0.50 + osc_nes_triangle(p[1]) * 0.34
+                if idx == 0:
+                    sig += osc_pulse(p[2], 0.25) * 0.30
+                acc += sig * en
+        return quantize_8bit(acc * 0.76, levels=44)
+
+    return render(0.58, fn)
+
+
+def sfx_egg_hatch() -> List[float]:
+    """Cute eggshell crack pops + joyful high 8-bit hatchling chirp arpeggio."""
+    lfsr = LFSRNoise(short_mode=False, seed=0xC0DE)
+    chirps: List[Tuple[float, float, float, float]] = [
+        (0.18, 0.075, 1046.50, 1318.51),  # C6 -> E6
+        (0.26, 0.075, 1318.51, 1567.98),  # E6 -> G6
+        (0.34, 0.080, 1567.98, 2093.00),  # G6 -> C7
+        (0.43, 0.160, 2093.00, 1975.53),  # Happy tiny trill
+    ]
+    ph_c = [0.0 for _ in chirps]
+    ph_sub = [0.0 for _ in chirps]
+
+    def fn(t: float, _u: float) -> float:
+        acc = 0.0
+        # Shell crack #1 and #2
+        for st, clk in [(0.00, 9200.0), (0.095, 12800.0)]:
+            lt = t - st
+            if 0.0 <= lt < 0.055:
+                e = env_punch(lt, 0.001, 0.008, 0.044, punch=0.9)
+                acc += lfsr.sample(clk) * e * 0.65
+        for idx, (st, dur, f0, f1) in enumerate(chirps):
+            lt = t - st
+            if 0.0 <= lt < dur:
+                u_l = lt / max(1e-6, dur)
+                freq = exp_sweep(f0, f1, u_l ** 0.7)
+                if idx == 3:
+                    freq *= 1.0 + 0.045 * math.sin(2.0 * math.pi * 26.0 * lt)
+                ph_c[idx] += freq / SAMPLE_RATE
+                ph_sub[idx] += (freq * 0.5) / SAMPLE_RATE
+                en = env_punch(lt, 0.002, dur * 0.30, dur * 0.70, punch=0.4)
+                acc += (osc_pulse(ph_c[idx], 0.25) * 0.65 + osc_nes_triangle(ph_sub[idx]) * 0.32) * en
+        return quantize_8bit(acc * 0.80, levels=44)
+
+    return render(0.60, fn)
+
+
+def sfx_turret_shoot() -> List[float]:
+    """Snappy crossbow bolt release: taut pulse twang + quick air zip."""
+    lfsr = LFSRNoise(short_mode=True, seed=0x51A7)
+    ph = 0.0
+
+    def fn(t: float, u: float) -> float:
+        nonlocal ph
+        freq = exp_sweep(980.0, 210.0, u ** 0.55)
+        ph += freq / SAMPLE_RATE
+        e_twang = env_punch(t, 0.001, 0.012, 0.072, punch=0.75)
+        e_air = env_punch(t, 0.002, 0.015, 0.055, punch=0.5)
+        twang = osc_pulse(ph, 0.25) * e_twang * 0.72
+        air = lfsr.sample(exp_sweep(14500.0, 3800.0, u)) * e_air * 0.42
+        return quantize_8bit(twang + air, levels=32)
+
+    return render(0.095, fn)
+
+
+def sfx_boss_warning() -> List[float]:
+    """Dramatic retro NES boss alarm siren: 3 menacing dual-tone tritone pulses."""
+    ph_lead = 0.0
+    ph_harm = 0.0
+    ph_bass = 0.0
+
+    def fn(t: float, _u: float) -> float:
+        nonlocal ph_lead, ph_harm, ph_bass
+        cycle = t % 0.29
+        in_high = cycle < 0.145
+        sub_t = cycle if in_high else (cycle - 0.145)
+        u_sub = sub_t / 0.145
+        # Menacing tritone alarm sweep (A4->G#4 vs D#4->D4)
+        if in_high:
+            f = exp_sweep(466.16, 415.30, u_sub)
+            f_h = f * 1.414  # sharp alarm dissonance
+            bf = 110.0
+        else:
+            f = exp_sweep(311.13, 246.94, u_sub)
+            f_h = f * 1.25
+            bf = 82.41
+        ph_lead += f / SAMPLE_RATE
+        ph_harm += f_h / SAMPLE_RATE
+        ph_bass += bf / SAMPLE_RATE
+        en = env_punch(sub_t, 0.005, 0.095, 0.045, punch=0.35)
+        sig = osc_pulse(ph_lead, 0.25) * 0.56 + osc_pulse(ph_harm, 0.50) * 0.24 + osc_nes_triangle(ph_bass) * 0.42
+        return quantize_8bit(sig * en * 0.85, levels=36)
+
+    return render(0.87, fn)
+
+
 SFX_TABLE = [
     ("sfx_swing.wav", sfx_swing),
     ("sfx_chop.wav", sfx_chop),
@@ -374,6 +492,10 @@ SFX_TABLE = [
     ("sfx_craft_fail.wav", sfx_craft_fail),
     ("sfx_quest_done.wav", sfx_quest_done),
     ("sfx_ui_click.wav", sfx_ui_click),
+    ("sfx_smelt_done.wav", sfx_smelt_done),
+    ("sfx_egg_hatch.wav", sfx_egg_hatch),
+    ("sfx_turret_shoot.wav", sfx_turret_shoot),
+    ("sfx_boss_warning.wav", sfx_boss_warning),
 ]
 
 

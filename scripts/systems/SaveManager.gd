@@ -3,7 +3,7 @@ extends Node
 ## Implements docs/CONTRACTS.md Section 5.7.
 
 const DEFAULT_SAVE_PATH: String = "user://savegame.json"
-const SAVE_VERSION: int = 1
+const SAVE_VERSION: int = 2
 
 var player_hp: int = 100
 var current_map: String = "pixel_town"
@@ -34,6 +34,8 @@ func save_game(path: String = DEFAULT_SAVE_PATH) -> bool:
 		"version": SAVE_VERSION,
 		"inventory": InventoryManager.serialize(),
 		"quests": QuestManager.serialize(),
+		"smelting": SmeltingManager.serialize(),
+		"pets": PetManager.serialize(),
 		"player_hp": int(player_hp),
 		"current_map": String(current_map)
 	}
@@ -87,6 +89,18 @@ func load_game(path: String = DEFAULT_SAVE_PATH) -> bool:
 	var quest_data: Variant = data.get("quests", {})
 	if quest_data is Dictionary:
 		QuestManager.deserialize(quest_data)
+
+	var smelting_data: Variant = data.get("smelting", null)
+	if smelting_data is Dictionary:
+		SmeltingManager.deserialize(smelting_data)
+	else:
+		SmeltingManager.reset_smelting()
+
+	var pets_data: Variant = data.get("pets", null)
+	if pets_data is Dictionary:
+		PetManager.deserialize(pets_data)
+	else:
+		PetManager.reset_pets()
 
 	player_hp = maxi(0, int(data.get("player_hp", 100)))
 	var raw_map: Variant = data.get("current_map", "pixel_town")

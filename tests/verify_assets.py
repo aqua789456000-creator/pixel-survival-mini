@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Automated asset & retro audio verifier for Pixel Survival Mini.
+"""Automated asset & retro audio verifier for Pixel Survival Mini (Wave 1 + Wave 2).
 
-Validates every PNG sprite (43 files), PCM WAV sound effect (11 files),
-data JSON asset reference, and tools/sfx_preview.html against docs/CONTRACTS.md.
+Validates every PNG sprite (68 files), PCM WAV sound effect (15 files),
+data JSON asset references (items/monsters/pets), and tools/sfx_preview.html
+against docs/CONTRACTS.md Sections 4 & 7.2.
 Exits 0 only if all hard checks pass; exits 1 on any violation.
 """
 
@@ -30,6 +31,7 @@ DATA_DIR = PROJECT_ROOT / "data"
 
 # (filename, expected_width, expected_height, frame_count_horizontal)
 EXPECTED_SPRITES: list[tuple[str, int, int, int]] = [
+    # --- Wave 1: 43 PNGs ---
     # 7 Tiles (16x16)
     ("tile_town_stone.png", 16, 16, 1),
     ("tile_grass_top.png", 16, 16, 1),
@@ -59,7 +61,7 @@ EXPECTED_SPRITES: list[tuple[str, int, int, int]] = [
     ("mob_grass_beetle_sheet.png", 128, 32, 4),
     ("mob_venom_slime_sheet.png", 128, 32, 4),
     ("boss_venom_king_sheet.png", 256, 64, 4),
-    # 18 Item Icons (16x16)
+    # 18 Wave 1 Item Icons (16x16)
     ("icon_wood_axe.png", 16, 16, 1),
     ("icon_wood_pickaxe.png", 16, 16, 1),
     ("icon_wood_sword.png", 16, 16, 1),
@@ -78,9 +80,38 @@ EXPECTED_SPRITES: list[tuple[str, int, int, int]] = [
     ("icon_hp_potion.png", 16, 16, 1),
     ("icon_combo_scroll.png", 16, 16, 1),
     ("icon_combo_book_1.png", 16, 16, 1),
+    # --- Wave 2: 25 new PNGs (Total = 68) ---
+    # 13 Wave 2 Item Icons (16x16)
+    ("icon_coal.png", 16, 16, 1),
+    ("icon_iron_bar.png", 16, 16, 1),
+    ("icon_dark_bar.png", 16, 16, 1),
+    ("icon_fire_gem.png", 16, 16, 1),
+    ("icon_honey_bug.png", 16, 16, 1),
+    ("icon_pretzel.png", 16, 16, 1),
+    ("icon_iron_pickaxe.png", 16, 16, 1),
+    ("icon_iron_shield.png", 16, 16, 1),
+    ("icon_flame_greatsword.png", 16, 16, 1),
+    ("icon_spike_trap.png", 16, 16, 1),
+    ("icon_arrow_turret.png", 16, 16, 1),
+    ("icon_slime_egg.png", 16, 16, 1),
+    ("icon_venom_egg.png", 16, 16, 1),
+    # 12 Wave 2 World / Entity Sprites
+    ("npc_gatekeeper.png", 32, 32, 1),
+    ("prop_furnace_idle.png", 32, 32, 1),
+    ("prop_furnace_lit.png", 32, 32, 1),
+    ("prop_incubator.png", 32, 32, 1),
+    ("portal_arena.png", 32, 48, 1),
+    ("portal_survival.png", 32, 48, 1),
+    ("res_coal_rock.png", 24, 24, 1),
+    ("placed_spike_trap.png", 24, 16, 1),
+    ("placed_arrow_turret.png", 24, 24, 1),
+    ("pet_green_slime_sheet.png", 64, 16, 4),
+    ("pet_venom_imp_sheet.png", 64, 16, 4),
+    ("boss_arena_demon_sheet.png", 256, 64, 4),
 ]
 
 EXPECTED_AUDIO: list[str] = [
+    # Wave 1 (11 WAVs)
     "sfx_swing.wav",
     "sfx_chop.wav",
     "sfx_mine.wav",
@@ -92,6 +123,11 @@ EXPECTED_AUDIO: list[str] = [
     "sfx_craft_fail.wav",
     "sfx_quest_done.wav",
     "sfx_ui_click.wav",
+    # Wave 2 (4 new WAVs -> 15 total)
+    "sfx_smelt_done.wav",
+    "sfx_egg_hatch.wav",
+    "sfx_turret_shoot.wav",
+    "sfx_boss_warning.wav",
 ]
 
 PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
@@ -103,7 +139,7 @@ def verify_sprites() -> tuple[list[str], list[str], int]:
     warnings: list[str] = []
     passed = 0
 
-    assert len(EXPECTED_SPRITES) == 43, f"Expected 43 sprites in contract, got {len(EXPECTED_SPRITES)}"
+    assert len(EXPECTED_SPRITES) == 68, f"Expected 68 sprites in contract, got {len(EXPECTED_SPRITES)}"
 
     for filename, exp_w, exp_h, frames in EXPECTED_SPRITES:
         path = SPRITES_DIR / filename
@@ -176,6 +212,13 @@ def verify_sprites() -> tuple[list[str], list[str], int]:
         except Exception as exc:
             errors.append(f"[SPRITE READ ERROR] assets/sprites/{filename}: {exc}")
 
+    # Verify furnace idle vs lit sprites are visually distinct
+    idle_p = SPRITES_DIR / "prop_furnace_idle.png"
+    lit_p = SPRITES_DIR / "prop_furnace_lit.png"
+    if idle_p.is_file() and lit_p.is_file():
+        if idle_p.read_bytes() == lit_p.read_bytes():
+            warnings.append("[SPRITE DUPLICATE] prop_furnace_idle.png and prop_furnace_lit.png are identical")
+
     return errors, warnings, passed
 
 
@@ -184,7 +227,7 @@ def verify_audio() -> tuple[list[str], list[str], int]:
     warnings: list[str] = []
     passed = 0
 
-    assert len(EXPECTED_AUDIO) == 11, f"Expected 11 audio files in contract, got {len(EXPECTED_AUDIO)}"
+    assert len(EXPECTED_AUDIO) == 15, f"Expected 15 audio files in contract, got {len(EXPECTED_AUDIO)}"
 
     for filename in EXPECTED_AUDIO:
         path = AUDIO_DIR / filename
@@ -310,11 +353,21 @@ def verify_tools_and_data_refs() -> tuple[list[str], list[str]]:
                 if not disk_path.is_file():
                     errors.append(f"[DATA REF MISSING] monsters.json[{mob_id}].sprite_sheet -> {sheet_res}")
 
+    pets_path = DATA_DIR / "pets.json"
+    if pets_path.is_file():
+        pets = json.loads(pets_path.read_text(encoding="utf-8"))
+        for pet_id, pet_def in pets.items():
+            sheet_res = pet_def.get("sprite_sheet", "")
+            if sheet_res.startswith("res://"):
+                disk_path = PROJECT_ROOT / sheet_res[len("res://") :]
+                if not disk_path.is_file():
+                    errors.append(f"[DATA REF MISSING] pets.json[{pet_id}].sprite_sheet -> {sheet_res}")
+
     return errors, warnings
 
 
 def main() -> int:
-    print("=== Pixel Survival Mini: Asset & Audio Verification ===")
+    print("=== Pixel Survival Mini: Asset & Audio Verification (Wave 1 + Wave 2) ===")
     s_err, s_warn, s_pass = verify_sprites()
     a_err, a_warn, a_pass = verify_audio()
     t_err, t_warn = verify_tools_and_data_refs()
@@ -339,7 +392,7 @@ def main() -> int:
         print("\nRESULT: FAILED")
         return 1
 
-    print("\nRESULT: ALL ASSET & AUDIO CHECKS PASSED (43 PNGs + 11 WAVs + sfx_preview.html)")
+    print("\nRESULT: ALL ASSET & AUDIO CHECKS PASSED (68 PNGs + 15 WAVs + sfx_preview.html)")
     return 0
 
 

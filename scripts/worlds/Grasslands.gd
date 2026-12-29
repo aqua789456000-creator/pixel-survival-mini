@@ -80,15 +80,18 @@ func _build_world() -> void:
 		{"pos": Vector2(290.0, 172.0), "type": "herb"},
 		{"pos": Vector2(485.0, 134.0), "type": "tree"},
 		{"pos": Vector2(540.0, GROUND_Y), "type": "herb"},
+		{"pos": Vector2(605.0, GROUND_Y), "type": "coal_rock"},
 		{"pos": Vector2(695.0, 168.0), "type": "rock"},
 		{"pos": Vector2(760.0, GROUND_Y), "type": "tree"},
 		{"pos": Vector2(900.0, 128.0), "type": "herb"},
 		{"pos": Vector2(980.0, GROUND_Y), "type": "rock"},
+		{"pos": Vector2(1090.0, GROUND_Y), "type": "coal_rock"},
 		{"pos": Vector2(1120.0, 168.0), "type": "tree"},
 		{"pos": Vector2(1210.0, GROUND_Y), "type": "herb"},
 		{"pos": Vector2(1320.0, 126.0), "type": "rock"},
 		{"pos": Vector2(1410.0, GROUND_Y), "type": "tree"},
 		{"pos": Vector2(1545.0, 166.0), "type": "herb"},
+		{"pos": Vector2(1590.0, GROUND_Y), "type": "coal_rock"},
 		{"pos": Vector2(1660.0, GROUND_Y), "type": "rock"},
 		{"pos": Vector2(1735.0, GROUND_Y), "type": "tree"}
 	]

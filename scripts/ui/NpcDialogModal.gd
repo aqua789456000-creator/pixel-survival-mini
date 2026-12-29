@@ -9,6 +9,7 @@ signal modal_closed()
 const NPC_PORTRAITS: Dictionary = {
 	"npc_guide": "res://assets/sprites/npc_guide.png",
 	"npc_miffie": "res://assets/sprites/npc_miffie.png",
+	"npc_gatekeeper": "res://assets/sprites/npc_gatekeeper.png",
 	"npc_merchant": "res://assets/sprites/npc_merchant.png"
 }
 

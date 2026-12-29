@@ -93,14 +93,18 @@ func _build_world() -> void:
 	var resource_spawns: Array = [
 		{"pos": Vector2(210.0, GROUND_Y), "type": "poison_tree"},
 		{"pos": Vector2(285.0, 170.0), "type": "iron_rock"},
+		{"pos": Vector2(335.0, GROUND_Y), "type": "coal_rock"},
 		{"pos": Vector2(390.0, GROUND_Y), "type": "rock"},
 		{"pos": Vector2(490.0, 132.0), "type": "iron_rock"},
 		{"pos": Vector2(580.0, GROUND_Y), "type": "poison_tree"},
+		{"pos": Vector2(655.0, GROUND_Y), "type": "coal_rock"},
 		{"pos": Vector2(710.0, 168.0), "type": "iron_rock"},
 		{"pos": Vector2(820.0, GROUND_Y), "type": "rock"},
 		{"pos": Vector2(920.0, 128.0), "type": "iron_rock"},
+		{"pos": Vector2(970.0, GROUND_Y), "type": "coal_rock"},
 		{"pos": Vector2(1010.0, GROUND_Y), "type": "poison_tree"},
 		{"pos": Vector2(1140.0, 168.0), "type": "rock"},
+		{"pos": Vector2(1240.0, GROUND_Y), "type": "coal_rock"},
 		{"pos": Vector2(1295.0, 132.0), "type": "iron_rock"},
 		{"pos": Vector2(1340.0, GROUND_Y), "type": "poison_tree"}
 	]

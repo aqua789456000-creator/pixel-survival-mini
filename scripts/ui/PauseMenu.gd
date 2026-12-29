@@ -157,6 +157,8 @@ func _on_reset_pressed() -> void:
 	SaveManager.delete_save()
 	InventoryManager.reset_to_starter()
 	QuestManager.reset_quests()
+	SmeltingManager.reset_smelting()
+	PetManager.reset_pets()
 	SaveManager.player_hp = 100
 	SaveManager.current_map = "pixel_town"
 	close_modal()

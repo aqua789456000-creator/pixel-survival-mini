@@ -1,9 +1,10 @@
 extends Control
-## Main HUD for 480x270 pixel-art display: HP/DEF/Poison/Coins/Map, Boss Bar, Hotbar (1-5), Quick Buttons, Toast Queue.
+## Main HUD for 480x270 pixel-art display: HP/DEF/Poison/Coins/Map/Pet, Boss Bar, Arena/Survival Status, Hotbar (1-5), Quick Buttons, Toast Queue.
 
 const PixelTheme = preload("res://scripts/ui/PixelTheme.gd")
 
 signal inventory_button_pressed()
+signal smelt_pet_button_pressed()
 signal pause_button_pressed()
 
 const MAX_TOASTS: int = 4
@@ -14,12 +15,17 @@ var _hp_label: Label = null
 var _def_label: Label = null
 var _coins_label: Label = null
 var _map_label: Label = null
+var _pet_label: Label = null
 var _poison_badge: PanelContainer = null
 
 var _boss_panel: PanelContainer = null
 var _boss_name_label: Label = null
 var _boss_hp_fill: ColorRect = null
 var _boss_hp_label: Label = null
+
+var _mode_panel: PanelContainer = null
+var _mode_label: Label = null
+var _active_mode_kind: String = ""
 
 var _hotbar_buttons: Array[Button] = []
 var _hotbar_icon_hosts: Array[Control] = []
@@ -38,6 +44,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_build_top_left_status()
 	_build_boss_bar()
+	_build_mode_banner()
 	_build_toast_container()
 	_build_bottom_hotbar()
 
@@ -52,6 +59,10 @@ func _ready() -> void:
 	EventBus.craft_attempted.connect(_on_craft_attempted)
 	EventBus.quest_updated.connect(_on_quest_updated)
 	EventBus.item_picked_up.connect(_on_item_picked_up)
+	EventBus.pet_changed.connect(_on_pet_changed)
+	EventBus.egg_hatched.connect(_on_pet_changed)
+	EventBus.arena_status_changed.connect(_on_arena_status_changed)
+	EventBus.survival_status_changed.connect(_on_survival_status_changed)
 
 	_current_hp = SaveManager.player_hp if SaveManager.player_hp > 0 else 100
 	_refresh_all()
@@ -80,6 +91,14 @@ func _exit_tree() -> void:
 		EventBus.quest_updated.disconnect(_on_quest_updated)
 	if EventBus.item_picked_up.is_connected(_on_item_picked_up):
 		EventBus.item_picked_up.disconnect(_on_item_picked_up)
+	if EventBus.pet_changed.is_connected(_on_pet_changed):
+		EventBus.pet_changed.disconnect(_on_pet_changed)
+	if EventBus.egg_hatched.is_connected(_on_pet_changed):
+		EventBus.egg_hatched.disconnect(_on_pet_changed)
+	if EventBus.arena_status_changed.is_connected(_on_arena_status_changed):
+		EventBus.arena_status_changed.disconnect(_on_arena_status_changed)
+	if EventBus.survival_status_changed.is_connected(_on_survival_status_changed):
+		EventBus.survival_status_changed.disconnect(_on_survival_status_changed)
 
 
 func _process(delta: float) -> void:
@@ -180,12 +199,20 @@ func _build_top_left_status() -> void:
 	_map_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	info_row.add_child(_map_label)
 
+	# Row 3: Active Pet Companion badge
+	_pet_label = Label.new()
+	_pet_label.text = ""
+	_pet_label.visible = false
+	PixelTheme.style_label(_pet_label, 7, Color("#ff99cc"))
+	_pet_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vbox.add_child(_pet_label)
+
 
 func _build_boss_bar() -> void:
 	_boss_panel = PanelContainer.new()
 	_boss_panel.visible = false
-	_boss_panel.position = Vector2(170.0, 5.0)
-	_boss_panel.custom_minimum_size = Vector2(190.0, 26.0)
+	_boss_panel.position = Vector2(166.0, 5.0)
+	_boss_panel.custom_minimum_size = Vector2(160.0, 26.0)
 	_boss_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_boss_panel.add_theme_stylebox_override("panel", PixelTheme.make_panel_style(Color(0.14, 0.06, 0.16, 0.92), PixelTheme.COL_POISON, 2, 5, 2))
 	add_child(_boss_panel)
@@ -203,26 +230,44 @@ func _build_boss_bar() -> void:
 	vbox.add_child(_boss_name_label)
 
 	var bar_bg := Panel.new()
-	bar_bg.custom_minimum_size = Vector2(176.0, 10.0)
+	bar_bg.custom_minimum_size = Vector2(146.0, 10.0)
 	bar_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bar_bg.add_theme_stylebox_override("panel", PixelTheme.make_panel_style(Color("#2a1026"), Color("#803070"), 1, 0, 0))
 	vbox.add_child(bar_bg)
 
 	_boss_hp_fill = ColorRect.new()
 	_boss_hp_fill.position = Vector2(1.0, 1.0)
-	_boss_hp_fill.size = Vector2(174.0, 8.0)
+	_boss_hp_fill.size = Vector2(144.0, 8.0)
 	_boss_hp_fill.color = Color("#c83771")
 	_boss_hp_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bar_bg.add_child(_boss_hp_fill)
 
 	_boss_hp_label = Label.new()
 	_boss_hp_label.position = Vector2(0.0, -1.0)
-	_boss_hp_label.size = Vector2(176.0, 11.0)
+	_boss_hp_label.size = Vector2(146.0, 11.0)
 	_boss_hp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_boss_hp_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	PixelTheme.style_label(_boss_hp_label, 8, Color.WHITE)
 	_boss_hp_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bar_bg.add_child(_boss_hp_label)
+
+
+func _build_mode_banner() -> void:
+	_mode_panel = PanelContainer.new()
+	_mode_panel.visible = false
+	_mode_panel.position = Vector2(332.0, 5.0)
+	_mode_panel.custom_minimum_size = Vector2(143.0, 22.0)
+	_mode_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_mode_panel.add_theme_stylebox_override("panel", PixelTheme.make_panel_style(Color(0.10, 0.08, 0.16, 0.90), PixelTheme.COL_GOLD, 1, 5, 2))
+	add_child(_mode_panel)
+
+	_mode_label = Label.new()
+	_mode_label.text = ""
+	_mode_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_mode_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	PixelTheme.style_label(_mode_label, 8, PixelTheme.COL_GOLD)
+	_mode_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_mode_panel.add_child(_mode_label)
 
 
 func _build_toast_container() -> void:
@@ -246,8 +291,8 @@ func _build_bottom_hotbar() -> void:
 
 	# Bottom bar container centered at y=237 (fits 480x270 cleanly)
 	var bottom_panel := PanelContainer.new()
-	bottom_panel.position = Vector2(88.0, 237.0)
-	bottom_panel.custom_minimum_size = Vector2(304.0, 28.0)
+	bottom_panel.position = Vector2(64.0, 237.0)
+	bottom_panel.custom_minimum_size = Vector2(352.0, 28.0)
 	bottom_panel.add_theme_stylebox_override("panel", PixelTheme.make_panel_style(Color(0.09, 0.08, 0.15, 0.90), PixelTheme.COL_BORDER, 1, 4, 2))
 	add_child(bottom_panel)
 
@@ -290,19 +335,29 @@ func _build_bottom_hotbar() -> void:
 
 	# Tiny visual spacer
 	var sep := Control.new()
-	sep.custom_minimum_size = Vector2(4.0, 1.0)
+	sep.custom_minimum_size = Vector2(3.0, 1.0)
 	hbox.add_child(sep)
 
-	# Quick buttons: [I]背包/合成, [H]回城, [ESC]菜单
+	# Quick buttons: [I]背包, [P]熔炉/宠, [H]回城, [ESC]菜单
 	var btn_inv := Button.new()
-	btn_inv.text = "[I]背包/合成"
-	btn_inv.custom_minimum_size = Vector2(64.0, 22.0)
+	btn_inv.text = "[I]背包"
+	btn_inv.custom_minimum_size = Vector2(46.0, 22.0)
 	PixelTheme.style_button(btn_inv, PixelTheme.COL_GOLD, 8)
 	btn_inv.pressed.connect(func() -> void:
 		AudioManager.play_sfx("sfx_ui_click")
 		inventory_button_pressed.emit()
 	)
 	hbox.add_child(btn_inv)
+
+	var btn_smelt := Button.new()
+	btn_smelt.text = "[P]熔炉/宠"
+	btn_smelt.custom_minimum_size = Vector2(56.0, 22.0)
+	PixelTheme.style_button(btn_smelt, PixelTheme.COL_POISON, 8)
+	btn_smelt.pressed.connect(func() -> void:
+		AudioManager.play_sfx("sfx_ui_click")
+		smelt_pet_button_pressed.emit()
+	)
+	hbox.add_child(btn_smelt)
 
 	var btn_town := Button.new()
 	btn_town.text = "[H]回城"
@@ -335,6 +390,12 @@ func hide_boss_bar() -> void:
 		_boss_panel.visible = false
 
 
+func hide_mode_banners() -> void:
+	_active_mode_kind = ""
+	if is_instance_valid(_mode_panel):
+		_mode_panel.visible = false
+
+
 func push_toast(message: String, border_col: Color = PixelTheme.COL_GOLD) -> void:
 	if message.is_empty() or not is_instance_valid(_toast_box):
 		return
@@ -362,7 +423,20 @@ func push_toast(message: String, border_col: Color = PixelTheme.COL_GOLD) -> voi
 func _refresh_all() -> void:
 	_update_hp_bar(_current_hp, _max_hp)
 	_refresh_inventory_hud()
+	_refresh_pet_hud()
 	set_map_name(SaveManager.current_map)
+
+
+func _refresh_pet_hud() -> void:
+	if not is_instance_valid(_pet_label):
+		return
+	var pdef: Dictionary = PetManager.get_active_pet_def()
+	if pdef.is_empty():
+		_pet_label.visible = false
+		_pet_label.text = ""
+	else:
+		_pet_label.visible = true
+		_pet_label.text = "🐾 跟宠：%s" % String(pdef.get("name", ""))
 
 
 func _update_hp_bar(cur: int, mx: int) -> void:
@@ -428,6 +502,49 @@ func _on_player_poison_changed(is_poisoned: bool) -> void:
 		_poison_badge.visible = is_poisoned
 
 
+func _on_pet_changed(_pet_id: String = "") -> void:
+	_refresh_pet_hud()
+
+
+func _on_arena_status_changed(wave: int, timer_sec: float, boss_spawned: bool, active: bool) -> void:
+	if not is_instance_valid(_mode_panel):
+		return
+	if not active:
+		if _active_mode_kind == "arena":
+			hide_mode_banners()
+		return
+	_active_mode_kind = "arena"
+	_mode_panel.visible = true
+	var border_col: Color = PixelTheme.COL_DANGER if boss_spawned else PixelTheme.COL_GOLD
+	_mode_panel.add_theme_stylebox_override("panel", PixelTheme.make_panel_style(Color(0.16, 0.06, 0.10, 0.92), border_col, 1, 5, 2))
+	if boss_spawned:
+		_mode_label.text = "🔥 烈焰魔王降临！"
+		PixelTheme.style_label(_mode_label, 8, PixelTheme.COL_DANGER)
+	else:
+		_mode_label.text = "⚔ 第%d波 | BOSS:%ds" % [wave, int(ceilf(timer_sec))]
+		PixelTheme.style_label(_mode_label, 8, PixelTheme.COL_GOLD)
+
+
+func _on_survival_status_changed(is_night: bool, phase_timer_sec: float, nights_survived: int, active: bool) -> void:
+	if not is_instance_valid(_mode_panel):
+		return
+	if not active:
+		if _active_mode_kind == "survival":
+			hide_mode_banners()
+		return
+	_active_mode_kind = "survival"
+	_mode_panel.visible = true
+	var secs: int = int(ceilf(phase_timer_sec))
+	if is_night:
+		_mode_panel.add_theme_stylebox_override("panel", PixelTheme.make_panel_style(Color(0.08, 0.09, 0.22, 0.92), Color("#7aa2f7"), 1, 5, 2))
+		_mode_label.text = "🌙 怪潮 %ds | 存%d夜" % [secs, nights_survived]
+		PixelTheme.style_label(_mode_label, 8, Color("#a9c6ff"))
+	else:
+		_mode_panel.add_theme_stylebox_override("panel", PixelTheme.make_panel_style(Color(0.12, 0.14, 0.10, 0.90), PixelTheme.COL_SUCCESS, 1, 5, 2))
+		_mode_label.text = "☀ 白天 %ds | 存%d夜" % [secs, nights_survived]
+		PixelTheme.style_label(_mode_label, 8, PixelTheme.COL_SUCCESS)
+
+
 func _on_boss_hp_changed(boss_name: String, cur: int, mx: int, visible_bar: bool) -> void:
 	if not is_instance_valid(_boss_panel):
 		return
@@ -436,7 +553,7 @@ func _on_boss_hp_changed(boss_name: String, cur: int, mx: int, visible_bar: bool
 		_boss_name_label.text = boss_name
 		var safe_mx: int = maxi(1, mx)
 		var ratio: float = clampf(float(cur) / float(safe_mx), 0.0, 1.0)
-		_boss_hp_fill.size.x = roundf(174.0 * ratio)
+		_boss_hp_fill.size.x = roundf(144.0 * ratio)
 		_boss_hp_label.text = "%d / %d" % [maxi(0, cur), safe_mx]
 
 

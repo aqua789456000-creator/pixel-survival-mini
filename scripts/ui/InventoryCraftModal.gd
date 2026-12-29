@@ -641,7 +641,7 @@ func _refresh_selected_detail() -> void:
 	_btn_put_b.disabled = false
 	_btn_swap.disabled = false
 	_btn_equip.visible = (cat == "armor")
-	_btn_use.visible = (cat == "consumable" or cat == "book")
+	_btn_use.visible = (cat == "consumable" or cat == "book" or cat == "egg")
 
 
 func _refresh_crafting_preview() -> void:
@@ -859,6 +859,9 @@ func _on_use_selected() -> void:
 	var cat: String = String(item_def.get("category", ""))
 	if cat == "book":
 		_set_right_tab(true)
+	elif cat == "egg":
+		close_modal()
+		EventBus.smelt_modal_requested.emit("pet")
 	elif cat == "consumable":
 		var heal_amt: int = int(item_def.get("heal_amount", 35))
 		var players: Array = get_tree().get_nodes_in_group("player")

@@ -126,6 +126,11 @@ func _apply_resource_def() -> void:
 			sprite_h = 24
 			fallback_color = Color(0.50, 0.52, 0.56, 1.0)
 			col_size = Vector2(22.0, 22.0)
+		"coal_rock":
+			sprite_w = 24
+			sprite_h = 24
+			fallback_color = Color(0.18, 0.18, 0.24, 1.0)
+			col_size = Vector2(22.0, 22.0)
 		"iron_rock":
 			sprite_w = 24
 			sprite_h = 24

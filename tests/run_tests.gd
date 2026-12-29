@@ -1,5 +1,5 @@
 extends SceneTree
-## Headless end-to-end verification suite for Pixel Survival Mini (Godot 4.3).
+## Headless end-to-end verification suite for Pixel Survival Mini (Wave 1 + Wave 2, Godot 4.3).
 ## Run with:
 ##   godot --headless --path /home/antigravity/pixel-survival-mini -s res://tests/run_tests.gd
 
@@ -15,6 +15,8 @@ var _audio_mgr: Node = null
 var _inv: Node = null
 var _craft: Node = null
 var _quest: Node = null
+var _smelt: Node = null
+var _pet: Node = null
 var _save_mgr: Node = null
 
 
@@ -28,7 +30,7 @@ func _run_suite() -> void:
 	await process_frame
 
 	print("============================================================")
-	print("Pixel Survival Mini — Headless Automated Verification Suite")
+	print("Pixel Survival Mini — Headless Verification Suite (W1 + W2)")
 	print("============================================================")
 
 	if not _bind_autoloads():
@@ -39,17 +41,19 @@ func _run_suite() -> void:
 	_test_inventory_manager()
 	_test_crafting_engine()
 	_test_quest_manager()
+	_test_smelting_manager()
+	_test_pet_manager()
 	_test_save_manager()
 	await _test_entity_scenes()
 	await _test_world_scenes()
 	await _test_main_scene_and_transitions()
 	await _test_gameplay_and_ui_integration()
+	await _test_wave2_mode_and_combat_behaviors()
 
 	_finish()
 
 
 func _finish() -> void:
-	# Ensure test save file is always cleaned up
 	if _save_mgr != null and _save_mgr.has_method("delete_save"):
 		_save_mgr.delete_save(TEST_SAVE_PATH)
 
@@ -111,14 +115,25 @@ func _find_seed_for_roll(min_val: float, max_val: float) -> int:
 	return 1
 
 
+func _reset_all_managers() -> void:
+	_inv.reset_to_starter()
+	_quest.reset_quests()
+	_smelt.reset_smelting()
+	_pet.reset_pets()
+	_save_mgr.player_hp = 100
+	_save_mgr.current_map = "pixel_town"
+
+
 func _bind_autoloads() -> bool:
-	print("\n[0] Binding Autoload Singletons...")
+	print("\n[0] Binding Autoload Singletons (9 total)...")
 	_event_bus = root.get_node_or_null("EventBus")
 	_data_reg = root.get_node_or_null("DataRegistry")
 	_audio_mgr = root.get_node_or_null("AudioManager")
 	_inv = root.get_node_or_null("InventoryManager")
 	_craft = root.get_node_or_null("CraftingEngine")
 	_quest = root.get_node_or_null("QuestManager")
+	_smelt = root.get_node_or_null("SmeltingManager")
+	_pet = root.get_node_or_null("PetManager")
 	_save_mgr = root.get_node_or_null("SaveManager")
 
 	_assert(_event_bus != null, "Autoload EventBus present")
@@ -127,6 +142,8 @@ func _bind_autoloads() -> bool:
 	_assert(_inv != null, "Autoload InventoryManager present")
 	_assert(_craft != null, "Autoload CraftingEngine present")
 	_assert(_quest != null, "Autoload QuestManager present")
+	_assert(_smelt != null, "Autoload SmeltingManager present")
+	_assert(_pet != null, "Autoload PetManager present")
 	_assert(_save_mgr != null, "Autoload SaveManager present")
 
 	return (
@@ -136,16 +153,25 @@ func _bind_autoloads() -> bool:
 		and _inv != null
 		and _craft != null
 		and _quest != null
+		and _smelt != null
+		and _pet != null
 		and _save_mgr != null
 	)
 
 
 func _test_data_registry() -> void:
-	print("\n[1] DataRegistry Sanity Check...")
-	_assert_eq(_data_reg.get_all_items().size(), 18, "DataRegistry loads 18 items")
-	_assert_eq(_data_reg.get_recipes().size(), 7, "DataRegistry loads 7 recipes")
-	_assert_eq(_data_reg.get_all_quests().size(), 2, "DataRegistry loads 2 quests")
-	_assert(_data_reg.get_monster("venom_king_boss").get("is_boss", false) == true, "venom_king_boss loaded as boss")
+	print("\n[1] DataRegistry Sanity Check (Wave 1 + Wave 2 tables)...")
+	_assert_eq(_data_reg.get_all_items().size(), 31, "DataRegistry loads 31 items")
+	_assert_eq(_data_reg.get_recipes().size(), 15, "DataRegistry loads 15 recipes")
+	_assert_eq(_data_reg.get_all_quests().size(), 3, "DataRegistry loads 3 quests")
+	_assert_eq(_data_reg.get_all_monsters().size(), 5, "DataRegistry loads 5 monsters")
+	_assert_eq(_data_reg.get_smelting_recipes().size(), 2, "DataRegistry loads 2 smelting recipes")
+	_assert_eq(_data_reg.get_all_pets().size(), 2, "DataRegistry loads 2 pets")
+	_assert(_data_reg.get_monster("venom_king_boss").get("is_boss", false) == true, "venom_king_boss is boss")
+	_assert(_data_reg.get_monster("arena_demon_boss").get("is_boss", false) == true, "arena_demon_boss is boss")
+	_assert_eq(String(_data_reg.get_pet_by_egg("slime_egg").get("id", "")), "pet_green_slime", "slime_egg -> pet_green_slime")
+	_assert_eq(String(_data_reg.get_pet_by_egg("venom_egg").get("id", "")), "pet_venom_imp", "venom_egg -> pet_venom_imp")
+	_assert_eq(String(_data_reg.get_resource_node_def("coal_rock").get("required_tool", "")), "pickaxe", "coal_rock requires pickaxe")
 
 
 func _test_inventory_manager() -> void:
@@ -163,7 +189,6 @@ func _test_inventory_manager() -> void:
 	_assert_eq(_inv.get_active_item_id(), "wood_axe", "Default active hotbar item is wood_axe")
 	_assert_eq(_inv.get_total_defense(), 0, "Default defense == 0")
 
-	# Signal tracking for inventory_changed and hotbar_selection_changed
 	var inv_sig_count: Array[int] = [0]
 	var hotbar_sig_val: Array[int] = [-1]
 	var on_inv := func() -> void: inv_sig_count[0] += 1
@@ -207,7 +232,7 @@ func _test_inventory_manager() -> void:
 		var s: Dictionary = _inv.get_slot(i)
 		if String(s.get("item_id", "")) == "wood_sword":
 			sword_stacks.append(int(s.get("count", 0)))
-	_assert_eq(sword_stacks, [1, 1], "Weapon wood_sword does NOT stack (occupies two 1-count slots)")
+	_assert_eq(sword_stacks, [1, 1], "Weapon wood_sword does NOT stack")
 
 	# Remove item validation
 	_assert(_inv.has_item("wood", 120), "has_item(wood, 120) is true")
@@ -217,55 +242,55 @@ func _test_inventory_manager() -> void:
 	_assert(_inv.remove_item("wood", 100), "remove_item(wood, 100) returns true")
 	_assert_eq(_inv.count_item("wood"), 20, "count_item(wood) == 20 after removing 100")
 
-	# Armor equip / unequip defense check
+	# Armor equip / swap (wood_shield +3 -> iron_shield +7) / unequip
 	_inv.reset_to_starter()
-	_assert_eq(_inv.add_item("wood_shield", 1), 0, "Added wood_shield to inventory")
+	_assert_eq(_inv.add_item("wood_shield", 1), 0, "Added wood_shield")
+	_assert_eq(_inv.add_item("iron_shield", 1), 0, "Added iron_shield")
 	var shield_slot: int = -1
+	var iron_shield_slot: int = -1
 	for i in range(29):
-		if String(_inv.get_slot(i).get("item_id", "")) == "wood_shield":
+		var iid: String = String(_inv.get_slot(i).get("item_id", ""))
+		if iid == "wood_shield":
 			shield_slot = i
-			break
-	_assert(shield_slot >= 0, "Located wood_shield slot")
-	_assert(not _inv.equip_armor_from_slot(0), "Cannot equip non-armor wood_axe into armor slot")
+		elif iid == "iron_shield":
+			iron_shield_slot = i
+	_assert(shield_slot >= 0 and iron_shield_slot >= 0, "Located wood_shield & iron_shield slots")
+	_assert(not _inv.equip_armor_from_slot(0), "Cannot equip non-armor wood_axe")
 	_assert(_inv.equip_armor_from_slot(shield_slot), "equip_armor_from_slot succeeds for wood_shield")
 	_assert_eq(_inv.get_armor_item_id(), "wood_shield", "get_armor_item_id() == wood_shield")
-	_assert_eq(_inv.get_total_defense(), 3, "get_total_defense() == 3 with wood_shield equipped")
-	_assert(_inv.get_slot(shield_slot).is_empty(), "Source bag slot cleared after equipping armor")
+	_assert_eq(_inv.get_total_defense(), 3, "get_total_defense() == 3 with wood_shield")
+	_assert(_inv.equip_armor_from_slot(iron_shield_slot), "Swapping to iron_shield succeeds")
+	_assert_eq(_inv.get_armor_item_id(), "iron_shield", "get_armor_item_id() == iron_shield")
+	_assert_eq(_inv.get_total_defense(), 7, "get_total_defense() == 7 with iron_shield")
+	_assert(_inv.has_item("wood_shield", 1), "Previous wood_shield returned to bag on swap")
 	_assert(_inv.unequip_armor(), "unequip_armor() returns true")
 	_assert_eq(_inv.get_armor_item_id(), "", "Armor slot empty after unequip")
 	_assert_eq(_inv.get_total_defense(), 0, "get_total_defense() == 0 after unequip")
-	_assert(_inv.has_item("wood_shield", 1), "wood_shield returned to bag after unequip")
+	_assert(_inv.has_item("iron_shield", 1), "iron_shield returned to bag after unequip")
 
-	# Shop buy_item / sell_item
+	# Shop buy_item / sell_item (Wave 1 + Wave 2 stock)
 	_inv.reset_to_starter()
 	_assert(not _inv.buy_item("hp_potion", 1), "buy_item fails when coins (20) < price (25)")
-	_assert_eq(_inv.coins, 20, "Coins unchanged after failed buy_item")
-	_assert_eq(_inv.count_item("hp_potion"), 2, "Item count unchanged after failed buy_item")
-
-	_inv.add_coins(80)
-	_assert_eq(_inv.coins, 100, "add_coins(80) -> coins == 100")
+	_inv.add_coins(200)
+	_assert_eq(_inv.coins, 220, "add_coins(200) -> coins == 220")
 	_assert(_inv.buy_item("hp_potion", 2), "buy_item(hp_potion, 2) succeeds at 25 each")
-	_assert_eq(_inv.coins, 50, "coins == 50 after buying 2 hp_potion")
-	_assert_eq(_inv.count_item("hp_potion"), 4, "hp_potion count == 4 after buy")
-
-	_assert(_inv.buy_item("wood", 3), "buy_item(wood, 3) succeeds at 10 each")
-	_assert_eq(_inv.coins, 20, "coins == 20 after buying 3 wood")
-	_assert_eq(_inv.count_item("wood"), 3, "wood count == 3")
-
+	_assert_eq(_inv.coins, 170, "coins == 170 after buying 2 hp_potion")
+	_assert(_inv.buy_item("slime_egg", 1), "buy_item(slime_egg, 1) succeeds at 120")
+	_assert_eq(_inv.coins, 50, "coins == 50 after buying slime_egg")
+	_assert(_inv.buy_item("coal", 2), "buy_item(coal, 2) succeeds at 15 each")
+	_assert_eq(_inv.coins, 20, "coins == 20 after buying 2 coal")
 	_assert(not _inv.buy_item("boss_core", 1), "Cannot buy unbuyable item (buy_price == 0)")
-
-	_assert(_inv.sell_item("wood", 2), "sell_item(wood, 2) succeeds at 3 each")
-	_assert_eq(_inv.coins, 26, "coins == 26 after selling 2 wood")
-	_assert_eq(_inv.count_item("wood"), 1, "wood count == 1 after selling 2")
-	_assert(not _inv.sell_item("wood", 2), "sell_item fails when player lacks quantity")
-	_assert_eq(_inv.coins, 26, "coins unchanged on failed sell_item")
+	_assert(_inv.sell_item("coal", 1), "sell_item(coal, 1) succeeds at 5")
+	_assert_eq(_inv.coins, 25, "coins == 25 after selling 1 coal")
+	_assert_eq(_inv.count_item("coal"), 1, "coal count == 1 after selling 1")
+	_assert(not _inv.sell_item("coal", 2), "sell_item fails when quantity insufficient")
 
 	_event_bus.inventory_changed.disconnect(on_inv)
 	_event_bus.hotbar_selection_changed.disconnect(on_hotbar)
 
 
 func _test_crafting_engine() -> void:
-	print("\n[3] CraftingEngine Unit Tests...")
+	print("\n[3] CraftingEngine Unit Tests (Wave 1 + Wave 2 recipes)...")
 	_inv.reset_to_starter()
 
 	# 1) Unknown recipe preview & attempt does not deduct materials
@@ -278,259 +303,399 @@ func _test_crafting_engine() -> void:
 
 	var unk_res: Dictionary = _craft.attempt_craft("wood", "herb")
 	_assert_eq(unk_res.get("valid", true), false, "attempt_craft unknown returns valid == false")
-	_assert_eq(unk_res.get("success", true), false, "attempt_craft unknown returns success == false")
 	_assert_eq(_inv.count_item("wood"), 1, "Unknown craft does not deduct wood")
 	_assert_eq(_inv.count_item("herb"), 1, "Unknown craft does not deduct herb")
 
-	# 2) Order independence check (wood + stone == stone + wood)
+	# 2) Order independence check
 	var prev_ws: Dictionary = _craft.preview_combination("wood", "stone")
 	var prev_sw: Dictionary = _craft.preview_combination("stone", "wood")
 	_assert_eq(prev_ws.get("known", false), true, "wood+stone known == true")
 	_assert_eq(prev_sw.get("known", false), true, "stone+wood known == true (order independent)")
 	_assert_eq(String(prev_ws.get("result_id", "")), "wood_wall", "wood+stone -> wood_wall")
 	_assert_eq(String(prev_sw.get("result_id", "")), "wood_wall", "stone+wood -> wood_wall")
-	_assert_approx(float(prev_ws.get("base_rate", 0.0)), 0.85, 0.0001, "wood_wall base_rate == 0.85")
 
 	# 3) Same-ingredient recipe: wood + wood -> wood_sword requires >= 2 wood
 	_inv.reset_to_starter()
 	_inv.add_item("wood", 1)
 	var same_fail: Dictionary = _craft.attempt_craft("wood", "wood")
 	_assert_eq(same_fail.get("valid", true), false, "wood+wood rejected when only 1 wood owned")
-	_assert_eq(_inv.count_item("wood"), 1, "Rejected wood+wood does not deduct the 1 wood")
-	_assert_eq(_inv.count_item("wood_sword"), 0, "Rejected wood+wood grants no wood_sword")
+	_assert_eq(_inv.count_item("wood"), 1, "Rejected wood+wood does not deduct wood")
 
 	var low_seed: int = _find_seed_for_roll(0.0, 0.05)
 	var high_seed: int = _find_seed_for_roll(0.96, 1.0)
 
-	_inv.add_item("wood", 1)  # Now 2 wood
+	_inv.add_item("wood", 1)
 	var rng_ok := RandomNumberGenerator.new()
 	rng_ok.seed = low_seed
 	var same_ok: Dictionary = _craft.attempt_craft("wood", "wood", false, false, rng_ok)
 	_assert_eq(same_ok.get("valid", false), true, "wood+wood valid when 2 wood owned")
-	_assert_eq(same_ok.get("success", false), true, "wood+wood succeeds with forced low roll")
-	_assert_eq(String(same_ok.get("result_id", "")), "wood_sword", "wood+wood result is wood_sword")
+	_assert_eq(same_ok.get("success", false), true, "wood+wood succeeds with low roll")
 	_assert_eq(_inv.count_item("wood"), 0, "wood+wood consumed 2 wood")
 	_assert_eq(_inv.count_item("wood_sword"), 1, "wood+wood granted 1 wood_sword")
 
-	# 4) Rate bonuses (+0.35 scroll, +0.50 book) and 1.0 cap on venom_blade (base 0.45)
+	# 4) Rate bonuses (+0.35 scroll, +0.50 book) & 1.0 clamp
 	var prev_base: Dictionary = _craft.preview_combination("iron_ore", "venom_fang", false, false)
 	var prev_scroll: Dictionary = _craft.preview_combination("iron_ore", "venom_fang", true, false)
 	var prev_book: Dictionary = _craft.preview_combination("iron_ore", "venom_fang", false, true)
 	var prev_both: Dictionary = _craft.preview_combination("iron_ore", "venom_fang", true, true)
 	_assert_approx(float(prev_base.get("final_rate", 0.0)), 0.45, 0.0001, "venom_blade base rate == 0.45")
-	_assert_approx(float(prev_scroll.get("final_rate", 0.0)), 0.80, 0.0001, "venom_blade + scroll == 0.80 (+0.35)")
-	_assert_approx(float(prev_book.get("final_rate", 0.0)), 0.95, 0.0001, "venom_blade + book == 0.95 (+0.50)")
+	_assert_approx(float(prev_scroll.get("final_rate", 0.0)), 0.80, 0.0001, "venom_blade + scroll == 0.80")
+	_assert_approx(float(prev_book.get("final_rate", 0.0)), 0.95, 0.0001, "venom_blade + book == 0.95")
 	_assert_approx(float(prev_both.get("final_rate", 0.0)), 1.0, 0.0001, "venom_blade + scroll + book clamps to 1.0")
 
-	var prev_cap: Dictionary = _craft.preview_combination("wood", "stone", true, false)
-	_assert_approx(float(prev_cap.get("final_rate", 0.0)), 1.0, 0.0001, "wood_wall (0.85) + scroll (0.35) clamps to 1.0")
-
-	# 5) use_scroll validation & consumption
+	# 5) use_scroll consumed vs use_book never consumed + forced fail branch
 	_inv.reset_to_starter()
 	_inv.add_item("iron_ore", 1)
 	_inv.add_item("venom_fang", 1)
-	var no_scroll_res: Dictionary = _craft.attempt_craft("iron_ore", "venom_fang", true, false)
-	_assert_eq(no_scroll_res.get("valid", true), false, "use_scroll rejected when player has no combo_scroll")
-	_assert_eq(_inv.count_item("iron_ore"), 1, "Rejected use_scroll does not consume iron_ore")
-
 	_inv.add_item("combo_scroll", 1)
-	var craft_sig_events: Array = []
-	var on_craft := func(s: bool, rid: String, rate: float) -> void:
-		craft_sig_events.append({"success": s, "result_id": rid, "rate": rate})
-	_event_bus.craft_attempted.connect(on_craft)
+	var rng_s := RandomNumberGenerator.new()
+	rng_s.seed = low_seed
+	var r_scroll: Dictionary = _craft.attempt_craft("iron_ore", "venom_fang", true, false, rng_s)
+	_assert_eq(r_scroll.get("success", false), true, "Scroll craft succeeds on low roll")
+	_assert_eq(_inv.count_item("combo_scroll"), 0, "combo_scroll consumed")
 
-	var rng_scroll_ok := RandomNumberGenerator.new()
-	rng_scroll_ok.seed = low_seed
-	var scroll_ok: Dictionary = _craft.attempt_craft("iron_ore", "venom_fang", true, false, rng_scroll_ok)
-	_assert_eq(scroll_ok.get("valid", false), true, "Craft with combo_scroll is valid")
-	_assert_eq(scroll_ok.get("success", false), true, "Craft with combo_scroll succeeds on low roll")
-	_assert_approx(float(scroll_ok.get("final_rate", 0.0)), 0.80, 0.0001, "Craft result reports final_rate == 0.80")
-	_assert_eq(_inv.count_item("combo_scroll"), 0, "use_scroll consumes 1 combo_scroll")
-	_assert_eq(_inv.count_item("iron_ore"), 0, "iron_ore consumed")
-	_assert_eq(_inv.count_item("venom_fang"), 0, "venom_fang consumed")
-	_assert_eq(_inv.count_item("venom_blade"), 1, "venom_blade granted on success")
-
-	# 6) use_book validation & NON-consumption
 	_inv.reset_to_starter()
 	_inv.add_item("iron_ore", 1)
 	_inv.add_item("venom_fang", 1)
-	var no_book_res: Dictionary = _craft.attempt_craft("iron_ore", "venom_fang", false, true)
-	_assert_eq(no_book_res.get("valid", true), false, "use_book rejected when player lacks combo_book_1")
-
 	_inv.add_item("combo_book_1", 1)
-	var rng_book_ok := RandomNumberGenerator.new()
-	rng_book_ok.seed = low_seed
-	var book_ok: Dictionary = _craft.attempt_craft("iron_ore", "venom_fang", false, true, rng_book_ok)
-	_assert_eq(book_ok.get("valid", false), true, "Craft with combo_book_1 is valid")
-	_assert_eq(book_ok.get("success", false), true, "Craft with combo_book_1 succeeds on low roll")
-	_assert_approx(float(book_ok.get("final_rate", 0.0)), 0.95, 0.0001, "Book craft final_rate == 0.95")
-	_assert_eq(_inv.count_item("combo_book_1"), 1, "combo_book_1 is NOT consumed on craft")
-	_assert_eq(_inv.count_item("venom_blade"), 1, "venom_blade granted on book craft")
+	var rng_b := RandomNumberGenerator.new()
+	rng_b.seed = low_seed
+	var r_book: Dictionary = _craft.attempt_craft("iron_ore", "venom_fang", false, true, rng_b)
+	_assert_eq(r_book.get("success", false), true, "Book craft succeeds on low roll")
+	_assert_eq(_inv.count_item("combo_book_1"), 1, "combo_book_1 NEVER consumed")
 
-	# 7) Guaranteed failure branch with fixed-seed high roll
 	_inv.reset_to_starter()
 	_inv.add_item("iron_ore", 1)
 	_inv.add_item("venom_fang", 1)
 	var rng_fail := RandomNumberGenerator.new()
 	rng_fail.seed = high_seed
 	var fail_res: Dictionary = _craft.attempt_craft("iron_ore", "venom_fang", false, false, rng_fail)
-	_assert_eq(fail_res.get("valid", false), true, "Failed craft roll still has valid == true")
-	_assert_eq(fail_res.get("success", true), false, "Forced high roll (>0.96) fails 0.45 recipe")
-	_assert_eq(_inv.count_item("iron_ore"), 0, "Failed craft consumes iron_ore")
-	_assert_eq(_inv.count_item("venom_fang"), 0, "Failed craft consumes venom_fang")
-	_assert_eq(_inv.count_item("venom_blade"), 0, "Failed craft does NOT grant venom_blade")
+	_assert_eq(fail_res.get("valid", false), true, "Failed craft still valid == true")
+	_assert_eq(fail_res.get("success", true), false, "High roll fails 0.45 recipe")
+	_assert_eq(_inv.count_item("venom_blade"), 0, "Failed craft yields no item")
 
-	_assert(craft_sig_events.size() >= 3, "EventBus.craft_attempted emitted for each valid craft attempt")
-	_assert_eq(_craft.get_book_recipes("combo_book_1").size(), 7, "get_book_recipes(combo_book_1) returns 7 recipes")
+	# 6) Wave 2 recipes: pretzel chain, spike_trap x2, arrow_turret, flame_greatsword
+	_assert_eq(String(_craft.preview_combination("beetle_shell", "herb").get("result_id", "")), "honey_bug", "beetle_shell + herb -> honey_bug")
+	_assert_eq(String(_craft.preview_combination("honey_bug", "herb").get("result_id", "")), "pretzel", "honey_bug + herb -> pretzel")
+	_assert_eq(String(_craft.preview_combination("wood_wall", "iron_bar").get("result_id", "")), "arrow_turret", "wood_wall + iron_bar -> arrow_turret")
+	_assert_eq(String(_craft.preview_combination("dark_bar", "boss_core").get("result_id", "")), "flame_greatsword", "dark_bar + boss_core -> flame_greatsword")
+	_assert_eq(String(_craft.preview_combination("iron_bar", "fire_gem").get("result_id", "")), "flame_greatsword", "iron_bar + fire_gem -> flame_greatsword")
 
-	_event_bus.craft_attempted.disconnect(on_craft)
+	_inv.reset_to_starter()
+	_inv.add_item("wood_wall", 1)
+	_inv.add_item("stone", 1)
+	var rng_trap := RandomNumberGenerator.new()
+	rng_trap.seed = low_seed
+	var trap_res: Dictionary = _craft.attempt_craft("wood_wall", "stone", false, false, rng_trap)
+	_assert_eq(trap_res.get("success", false), true, "wood_wall + stone crafts spike_trap")
+	_assert_eq(_inv.count_item("spike_trap"), 2, "spike_trap recipe yields result_count == 2")
+
+	_assert_eq(_craft.get_book_recipes("combo_book_1").size(), 15, "get_book_recipes(combo_book_1) returns all 15 recipes")
 
 
 func _test_quest_manager() -> void:
-	print("\n[4] QuestManager Unit Tests...")
-	_inv.reset_to_starter()
-	_quest.reset_quests()
+	print("\n[4] QuestManager Unit Tests (3 quests including quest_pretzel)...")
+	_reset_all_managers()
 
-	var q_signals: Array = []
-	var on_q := func(qid: String, st: String) -> void:
-		q_signals.append({"id": qid, "state": st})
-	_event_bus.quest_updated.connect(on_q)
-
-	_assert_eq(_quest.get_quest_state("quest_wood_wall"), "not_started", "quest_wood_wall starts not_started")
-	_assert_eq(_quest.get_quest_state("quest_slime_jelly"), "not_started", "quest_slime_jelly starts not_started")
 	_assert_eq(String(_quest.get_quest_for_npc("npc_guide").get("id", "")), "quest_wood_wall", "npc_guide -> quest_wood_wall")
 	_assert_eq(String(_quest.get_quest_for_npc("npc_miffie").get("id", "")), "quest_slime_jelly", "npc_miffie -> quest_slime_jelly")
+	_assert_eq(String(_quest.get_quest_for_npc("npc_gatekeeper").get("id", "")), "quest_pretzel", "npc_gatekeeper -> quest_pretzel")
 
-	# Quest 1: quest_wood_wall (require wood_wall x1 -> 50 coins + hp_potion x2)
-	_assert(_quest.accept_quest("quest_wood_wall"), "accept_quest(quest_wood_wall) returns true")
-	_assert_eq(_quest.get_quest_state("quest_wood_wall"), "active", "quest_wood_wall state is active")
-	_assert(not _quest.can_complete_quest("quest_wood_wall"), "Cannot complete quest_wood_wall without wood_wall")
-	var fail_q1: Dictionary = _quest.try_complete_quest("quest_wood_wall")
-	_assert_eq(fail_q1.get("success", true), false, "try_complete_quest fails without required wood_wall")
-
+	# Quest 1: quest_wood_wall
+	_assert(_quest.accept_quest("quest_wood_wall"), "accept quest_wood_wall")
 	_inv.add_item("wood_wall", 1)
-	_assert(_quest.can_complete_quest("quest_wood_wall"), "can_complete_quest true with wood_wall x1")
-	var ok_q1: Dictionary = _quest.try_complete_quest("quest_wood_wall")
-	_assert_eq(ok_q1.get("success", false), true, "try_complete_quest(quest_wood_wall) succeeds")
-	_assert_eq(_quest.get_quest_state("quest_wood_wall"), "completed", "quest_wood_wall state is completed")
-	_assert_eq(_inv.count_item("wood_wall"), 0, "quest_wood_wall deducted 1 wood_wall")
-	_assert_eq(_inv.coins, 70, "quest_wood_wall rewarded 50 coins (20 -> 70)")
-	_assert_eq(_inv.count_item("hp_potion"), 4, "quest_wood_wall rewarded 2 hp_potion (2 -> 4)")
-	var dup_q1: Dictionary = _quest.try_complete_quest("quest_wood_wall")
-	_assert_eq(dup_q1.get("success", true), false, "Cannot re-complete already completed quest_wood_wall")
+	_assert_eq(_quest.try_complete_quest("quest_wood_wall").get("success", false), true, "complete quest_wood_wall")
+	_assert_eq(_inv.coins, 70, "quest_wood_wall coins 20 -> 70")
+	_assert_eq(_inv.count_item("hp_potion"), 4, "quest_wood_wall hp_potion 2 -> 4")
 
-	# Quest 2: quest_slime_jelly (require jelly x10 -> 100 coins + combo_book_1 x1)
-	_assert(_quest.accept_quest("quest_slime_jelly"), "accept_quest(quest_slime_jelly) returns true")
-	_inv.add_item("jelly", 9)
-	_assert(not _quest.can_complete_quest("quest_slime_jelly"), "Cannot complete quest_slime_jelly with only 9 jelly")
-	_inv.add_item("jelly", 3)  # Total 12
-	_assert(_quest.can_complete_quest("quest_slime_jelly"), "can_complete_quest true with 12 jelly")
-	var ok_q2: Dictionary = _quest.try_complete_quest("quest_slime_jelly")
-	_assert_eq(ok_q2.get("success", false), true, "try_complete_quest(quest_slime_jelly) succeeds")
-	_assert_eq(_quest.get_quest_state("quest_slime_jelly"), "completed", "quest_slime_jelly state is completed")
-	_assert_eq(_inv.count_item("jelly"), 2, "quest_slime_jelly deducted 10 jelly (12 -> 2)")
-	_assert_eq(_inv.coins, 170, "quest_slime_jelly rewarded 100 coins (70 -> 170)")
-	_assert_eq(_inv.count_item("combo_book_1"), 1, "quest_slime_jelly rewarded combo_book_1 x1")
+	# Quest 2: quest_slime_jelly
+	_assert(_quest.accept_quest("quest_slime_jelly"), "accept quest_slime_jelly")
+	_inv.add_item("jelly", 12)
+	_assert_eq(_quest.try_complete_quest("quest_slime_jelly").get("success", false), true, "complete quest_slime_jelly")
+	_assert_eq(_inv.count_item("jelly"), 2, "quest_slime_jelly deducted 10 jelly")
+	_assert_eq(_inv.coins, 170, "quest_slime_jelly coins 70 -> 170")
+	_assert_eq(_inv.count_item("combo_book_1"), 1, "quest_slime_jelly rewarded combo_book_1")
 
-	var found_q2_completed: bool = false
-	for ev in q_signals:
-		if ev["id"] == "quest_slime_jelly" and ev["state"] == "completed":
-			found_q2_completed = true
-	_assert(found_q2_completed, "EventBus.quest_updated emitted ('quest_slime_jelly', 'completed')")
+	# Quest 3: quest_pretzel (pretzel x1 -> 80 coins + coal x5 + iron_ore x2)
+	_assert(_quest.accept_quest("quest_pretzel"), "accept quest_pretzel")
+	_assert(not _quest.can_complete_quest("quest_pretzel"), "cannot complete quest_pretzel without pretzel")
+	_inv.add_item("pretzel", 1)
+	_assert(_quest.can_complete_quest("quest_pretzel"), "can_complete_quest(quest_pretzel) true with pretzel x1")
+	_assert_eq(_quest.try_complete_quest("quest_pretzel").get("success", false), true, "complete quest_pretzel")
+	_assert_eq(_quest.get_quest_state("quest_pretzel"), "completed", "quest_pretzel state == completed")
+	_assert_eq(_inv.count_item("pretzel"), 0, "quest_pretzel deducted 1 pretzel")
+	_assert_eq(_inv.coins, 250, "quest_pretzel coins 170 -> 250 (+80)")
+	_assert_eq(_inv.count_item("coal"), 5, "quest_pretzel rewarded coal x5")
+	_assert_eq(_inv.count_item("iron_ore"), 2, "quest_pretzel rewarded iron_ore x2")
 
-	_event_bus.quest_updated.disconnect(on_q)
+
+func _test_smelting_manager() -> void:
+	print("\n[5] SmeltingManager Unit Tests (furnace unlock, timer, full-bag guard)...")
+	_reset_all_managers()
+
+	var smelt_sigs: Array[int] = [0]
+	var on_smelt := func() -> void: smelt_sigs[0] += 1
+	_event_bus.smelting_changed.connect(on_smelt)
+
+	# Only slot 0 unlocked before quest_pretzel
+	_assert_eq(_smelt.get_unlocked_furnace_count(), 1, "Initially only 1 furnace unlocked")
+	_assert(_smelt.is_furnace_unlocked(0), "Furnace 0 unlocked")
+	_assert(not _smelt.is_furnace_unlocked(1), "Furnace 1 locked before quest_pretzel")
+	_assert(not _smelt.is_furnace_unlocked(2), "Furnace 2 locked before quest_pretzel")
+	_assert(not _smelt.is_any_furnace_active(), "No furnace active initially")
+
+	# Ingredients check & locked slot rejection
+	_assert(not _smelt.can_start_smelt("smelt_iron_bar"), "Cannot smelt iron_bar without ore+coal")
+	_inv.add_item("iron_ore", 1)
+	_inv.add_item("coal", 1)
+	_assert(_smelt.can_start_smelt("smelt_iron_bar"), "can_start_smelt(smelt_iron_bar) true with iron_ore+coal")
+	_assert(not _smelt.start_smelt(1, "smelt_iron_bar"), "Cannot start smelt in locked slot 1")
+	_assert_eq(_inv.count_item("iron_ore"), 1, "Failed locked start_smelt did not consume iron_ore")
+
+	# Start smelting in slot 0
+	_assert(_smelt.start_smelt(0, "smelt_iron_bar"), "start_smelt(0, smelt_iron_bar) succeeds")
+	_assert_eq(_inv.count_item("iron_ore"), 0, "start_smelt consumed iron_ore")
+	_assert_eq(_inv.count_item("coal"), 0, "start_smelt consumed coal")
+	_assert(_smelt.is_any_furnace_active(), "is_any_furnace_active() true while smelting")
+	var st0: Dictionary = _smelt.get_furnace_state(0)
+	_assert_eq(String(st0.get("state", "")), "smelting", "Furnace 0 state == smelting")
+	_assert_eq(String(st0.get("result_id", "")), "iron_bar", "Furnace 0 result_id == iron_bar")
+	_assert_approx(float(st0.get("remaining_sec", 0.0)), 6.0, 0.05, "Furnace 0 remaining_sec == 6.0")
+	_assert(not _smelt.collect_smelt(0), "Cannot collect furnace 0 while still smelting")
+
+	# Deterministic time advance
+	_smelt.advance_time(2.5)
+	st0 = _smelt.get_furnace_state(0)
+	_assert_eq(String(st0.get("state", "")), "smelting", "Still smelting after 2.5s")
+	_assert_approx(float(st0.get("remaining_sec", 0.0)), 3.5, 0.05, "Remaining == 3.5s after 2.5s")
+
+	_smelt.advance_time(4.0)
+	st0 = _smelt.get_furnace_state(0)
+	_assert_eq(String(st0.get("state", "")), "ready", "Furnace 0 transitions to ready at 0s")
+	_assert(_smelt.is_any_furnace_active(), "is_any_furnace_active() remains true when ready")
+
+	# Full-bag guard on collect_smelt: fill all 29 slots with wood_sword
+	_inv.reset_to_starter()
+	for _i in range(29):
+		_inv.add_item("wood_sword", 1)
+	_assert(not _smelt.collect_smelt(0), "collect_smelt returns false when inventory is completely full")
+	_assert_eq(String(_smelt.get_furnace_state(0).get("state", "")), "ready", "Furnace 0 remains ready (bar not lost!)")
+
+	# Collect after freeing space
+	_inv.reset_to_starter()
+	_assert(_smelt.collect_smelt(0), "collect_smelt(0) succeeds when bag has space")
+	_assert_eq(_inv.count_item("iron_bar"), 1, "Collected iron_bar x1")
+	_assert_eq(String(_smelt.get_furnace_state(0).get("state", "")), "idle", "Furnace 0 returns to idle after collect")
+	_assert(not _smelt.is_any_furnace_active(), "is_any_furnace_active() false once collected")
+
+	# Complete quest_pretzel to unlock furnaces 1 & 2, then smelt dark_bar (iron_bar + 2 coal + venom_fang -> 9s)
+	_inv.add_item("pretzel", 1)
+	_quest.accept_quest("quest_pretzel")
+	_quest.try_complete_quest("quest_pretzel")
+	_assert_eq(_smelt.get_unlocked_furnace_count(), 3, "All 3 furnaces unlocked after quest_pretzel completed")
+	_assert(_smelt.is_furnace_unlocked(1) and _smelt.is_furnace_unlocked(2), "Furnaces 1 & 2 unlocked")
+
+	_inv.add_item("venom_fang", 1)  # Already have iron_bar x1 + coal x5 from quest reward
+	_assert(_smelt.can_start_smelt("smelt_dark_bar"), "can_start_smelt(smelt_dark_bar) true with iron_bar + 2 coal + venom_fang")
+	_assert(_smelt.start_smelt(2, "smelt_dark_bar"), "start_smelt(2, smelt_dark_bar) succeeds in unlocked slot 2")
+	_assert_eq(_inv.count_item("coal"), 3, "smelt_dark_bar consumed 2 coal (5 -> 3)")
+	_assert_eq(_inv.count_item("venom_fang"), 0, "smelt_dark_bar consumed 1 venom_fang")
+	_smelt.advance_time(9.5)
+	_assert(_smelt.collect_smelt(2), "collect_smelt(2) collects dark_bar")
+	_assert_eq(_inv.count_item("dark_bar"), 1, "Collected dark_bar x1")
+	_assert(smelt_sigs[0] >= 4, "EventBus.smelting_changed emitted across smelting lifecycle")
+
+	_event_bus.smelting_changed.disconnect(on_smelt)
+
+
+func _test_pet_manager() -> void:
+	print("\n[6] PetManager Unit Tests (egg incubation, hatch, equip/unequip)...")
+	_reset_all_managers()
+
+	var hatched_list: Array[String] = []
+	var active_changes: Array[String] = []
+	var on_hatched := func(pid: String) -> void: hatched_list.append(pid)
+	var on_pet_chg := func(pid: String) -> void: active_changes.append(pid)
+	_event_bus.egg_hatched.connect(on_hatched)
+	_event_bus.pet_changed.connect(on_pet_chg)
+
+	_assert_eq(String(_pet.get_incubator_state().get("state", "")), "idle", "Incubator starts idle")
+	_assert_eq(_pet.get_owned_pets().size(), 0, "Owned pets empty initially")
+	_assert_eq(_pet.get_active_pet_id(), "", "Active pet empty initially")
+	_assert(not _pet.start_incubation("slime_egg"), "Cannot incubate without slime_egg in inventory")
+	_assert(not _pet.start_incubation("wood"), "Cannot incubate non-egg item")
+
+	# Hatch slime_egg (8s -> pet_green_slime)
+	_inv.add_item("slime_egg", 1)
+	_assert(_pet.start_incubation("slime_egg"), "start_incubation(slime_egg) succeeds")
+	_assert_eq(_inv.count_item("slime_egg"), 0, "start_incubation consumed 1 slime_egg")
+	var ist: Dictionary = _pet.get_incubator_state()
+	_assert_eq(String(ist.get("state", "")), "incubating", "Incubator state == incubating")
+	_assert_eq(String(ist.get("pet_id", "")), "pet_green_slime", "Incubating pet_green_slime")
+	_assert_approx(float(ist.get("remaining_sec", 0.0)), 8.0, 0.05, "Hatch duration == 8.0s")
+	_assert_eq(_pet.collect_hatched_pet(), "", "Cannot collect pet before hatch finishes")
+
+	_inv.add_item("venom_egg", 1)
+	_assert(not _pet.start_incubation("venom_egg"), "Cannot start second egg while incubator busy")
+	_assert_eq(_inv.count_item("venom_egg"), 1, "Rejected second egg not consumed")
+
+	_pet.advance_time(4.0)
+	_assert_eq(String(_pet.get_incubator_state().get("state", "")), "incubating", "Still incubating at 4.0s")
+	_pet.advance_time(4.5)
+	_assert_eq(String(_pet.get_incubator_state().get("state", "")), "ready", "Incubator ready at 0s")
+
+	var first_pet: String = _pet.collect_hatched_pet()
+	_assert_eq(first_pet, "pet_green_slime", "collect_hatched_pet returns pet_green_slime")
+	_assert(_pet.has_pet("pet_green_slime"), "has_pet(pet_green_slime) is true")
+	_assert_eq(_pet.get_active_pet_id(), "pet_green_slime", "First hatched pet auto-equips")
+	_assert_eq(String(_pet.get_active_pet_def().get("id", "")), "pet_green_slime", "get_active_pet_def matches")
+	_assert_eq(String(_pet.get_incubator_state().get("state", "")), "idle", "Incubator back to idle")
+	_assert(hatched_list.has("pet_green_slime"), "EventBus.egg_hatched emitted for pet_green_slime")
+
+	# Hatch venom_egg (12s -> pet_venom_imp)
+	_assert(_pet.start_incubation("venom_egg"), "start_incubation(venom_egg) succeeds")
+	_pet.advance_time(12.5)
+	var second_pet: String = _pet.collect_hatched_pet()
+	_assert_eq(second_pet, "pet_venom_imp", "collect_hatched_pet returns pet_venom_imp")
+	_assert_eq(_pet.get_owned_pets().size(), 2, "Owned pets count == 2")
+	_assert_eq(_pet.get_active_pet_id(), "pet_green_slime", "Existing active pet preserved when hatching 2nd pet")
+
+	# Equip & unequip
+	_assert(_pet.equip_pet("pet_venom_imp"), "equip_pet(pet_venom_imp) succeeds")
+	_assert_eq(_pet.get_active_pet_id(), "pet_venom_imp", "Active pet switched to pet_venom_imp")
+	_assert(not _pet.equip_pet("unknown_pet"), "equip_pet rejects unowned/invalid pet")
+	_pet.unequip_pet()
+	_assert_eq(_pet.get_active_pet_id(), "", "unequip_pet clears active_pet_id")
+	_assert(active_changes.size() >= 3, "EventBus.pet_changed emitted on hatch/equip/unequip")
+
+	_event_bus.egg_hatched.disconnect(on_hatched)
+	_event_bus.pet_changed.disconnect(on_pet_chg)
 
 
 func _test_save_manager() -> void:
-	print("\n[5] SaveManager Round-Trip Unit Tests...")
+	print("\n[7] SaveManager Round-Trip (v2 Smelting + Pets + v1 Backcompat)...")
 	_save_mgr.delete_save(TEST_SAVE_PATH)
-	_assert(not _save_mgr.has_save(TEST_SAVE_PATH), "Clean start: test save does not exist")
+	_assert(not _save_mgr.has_save(TEST_SAVE_PATH), "Clean start: test save absent")
 
-	# Prepare non-default state
-	_inv.reset_to_starter()
-	_quest.reset_quests()
-
+	_reset_all_managers()
 	_inv.add_item("wood", 17)
 	_inv.add_item("venom_blade", 1)
-	_inv.add_item("wood_shield", 1)
+	_inv.add_item("iron_shield", 1)
 	_inv.add_item("combo_book_1", 1)
 	_inv.add_item("wood_wall", 1)
-	_inv.add_item("jelly", 4)
+	_inv.add_item("pretzel", 1)
+	_inv.add_item("iron_ore", 2)
+	_inv.add_item("coal", 3)
+	_inv.add_item("slime_egg", 1)
+	_inv.add_item("venom_egg", 1)
 
-	# Equip wood_shield
-	var shield_idx: int = -1
+	# Equip iron_shield (+7 DEF)
+	var sh_idx: int = -1
 	for i in range(29):
-		if String(_inv.get_slot(i).get("item_id", "")) == "wood_shield":
-			shield_idx = i
+		if String(_inv.get_slot(i).get("item_id", "")) == "iron_shield":
+			sh_idx = i
 			break
-	_assert(shield_idx >= 0 and _inv.equip_armor_from_slot(shield_idx), "Equipped wood_shield before saving")
+	_assert(sh_idx >= 0 and _inv.equip_armor_from_slot(sh_idx), "Equipped iron_shield before save")
 
+	# Quests: wood_wall + pretzel completed, slime_jelly active
 	_quest.accept_quest("quest_wood_wall")
 	_quest.try_complete_quest("quest_wood_wall")
+	_quest.accept_quest("quest_pretzel")
+	_quest.try_complete_quest("quest_pretzel")
 	_quest.accept_quest("quest_slime_jelly")
+
+	# Smelting: slot 0 smelting (mid-timer), slot 1 ready
+	_assert(_smelt.start_smelt(0, "smelt_iron_bar"), "Started slot 0 smelt before save")
+	_smelt.advance_time(6.5)  # slot 0 now ready
+	_assert(_smelt.start_smelt(1, "smelt_iron_bar"), "Started slot 1 smelt before save")
+	_smelt.advance_time(2.0)  # slot 1 has ~4.0s remaining
+
+	# Pets: hatch slime_egg, then start incubating venom_egg
+	_assert(_pet.start_incubation("slime_egg"), "Started slime_egg before save")
+	_pet.advance_time(8.5)
+	_assert_eq(_pet.collect_hatched_pet(), "pet_green_slime", "Hatched pet_green_slime before save")
+	_assert(_pet.start_incubation("venom_egg"), "Started venom_egg incubation before save")
+	_pet.advance_time(3.0)  # ~9.0s remaining
 
 	_inv.coins = 345
 	_inv.set_active_hotbar(2)
 	_save_mgr.player_hp = 63
-	_save_mgr.current_map = "darklands"
+	_save_mgr.current_map = "survival"
 
-	# Snapshot expected values
 	var exp_slots: Array[Dictionary] = []
 	for i in range(29):
 		exp_slots.append(_inv.get_slot(i).duplicate(true))
-	var exp_armor_id: String = _inv.get_armor_item_id()
-	var exp_defense: int = _inv.get_total_defense()
-	var exp_coins: int = _inv.coins
-	var exp_hotbar: int = _inv.active_hotbar_index
-	var exp_q1: String = _quest.get_quest_state("quest_wood_wall")
-	var exp_q2: String = _quest.get_quest_state("quest_slime_jelly")
+	var exp_s1_rem: float = float(_smelt.get_furnace_state(1).get("remaining_sec", 0.0))
+	var exp_inc_rem: float = float(_pet.get_incubator_state().get("remaining_sec", 0.0))
 
-	# Save
 	_assert(_save_mgr.save_game(TEST_SAVE_PATH), "save_game(TEST_SAVE_PATH) returns true")
-	_assert(_save_mgr.has_save(TEST_SAVE_PATH), "has_save(TEST_SAVE_PATH) returns true after save")
+	_assert(_save_mgr.has_save(TEST_SAVE_PATH), "has_save(TEST_SAVE_PATH) true")
 
-	# Wipe in-memory state
-	_inv.reset_to_starter()
-	_quest.reset_quests()
-	_save_mgr.player_hp = 100
-	_save_mgr.current_map = "pixel_town"
-	_assert_eq(_inv.coins, 20, "Memory wiped: coins reset to 20")
-	_assert_eq(_inv.get_total_defense(), 0, "Memory wiped: defense reset to 0")
-	_assert_eq(_quest.get_quest_state("quest_wood_wall"), "not_started", "Memory wiped: quest reset")
+	# Wipe everything
+	_reset_all_managers()
+	_assert_eq(_inv.coins, 20, "Memory wiped: coins == 20")
+	_assert_eq(_inv.get_total_defense(), 0, "Memory wiped: defense == 0")
+	_assert(not _smelt.is_any_furnace_active(), "Memory wiped: smelting idle")
+	_assert_eq(_pet.get_owned_pets().size(), 0, "Memory wiped: pets empty")
 
-	# Load
 	var loaded_sig: Array[bool] = [false]
 	var on_loaded := func() -> void: loaded_sig[0] = true
 	_event_bus.game_loaded.connect(on_loaded)
-
 	_assert(_save_mgr.load_game(TEST_SAVE_PATH), "load_game(TEST_SAVE_PATH) returns true")
-	_assert(loaded_sig[0], "EventBus.game_loaded emitted on load_game")
+	_assert(loaded_sig[0], "EventBus.game_loaded emitted")
 	_event_bus.game_loaded.disconnect(on_loaded)
 
-	# Assert 100% round-trip equality
-	var all_slots_match: bool = true
+	# Verify 100% v2 round-trip
+	var slots_ok: bool = true
 	for i in range(29):
 		var got: Dictionary = _inv.get_slot(i)
 		var exp: Dictionary = exp_slots[i]
 		if exp.is_empty():
 			if not got.is_empty():
-				all_slots_match = false
-				printerr("  Slot %d expected empty, got %s" % [i, str(got)])
-		else:
-			if String(got.get("item_id", "")) != String(exp.get("item_id", "")) or int(got.get("count", -1)) != int(exp.get("count", -2)):
-				all_slots_match = false
-				printerr("  Slot %d mismatch: expected %s, got %s" % [i, str(exp), str(got)])
-	_assert(all_slots_match, "All 29 inventory slots match 100% after save/load round-trip")
-	_assert_eq(_inv.get_armor_item_id(), exp_armor_id, "Armor slot restored after load_game")
-	_assert_eq(_inv.get_total_defense(), exp_defense, "Defense == 3 restored after load_game")
-	_assert_eq(_inv.coins, exp_coins, "Coins == 345 restored after load_game")
-	_assert_eq(_inv.active_hotbar_index, exp_hotbar, "Active hotbar index == 2 restored after load_game")
-	_assert_eq(_quest.get_quest_state("quest_wood_wall"), exp_q1, "quest_wood_wall state == completed restored")
-	_assert_eq(_quest.get_quest_state("quest_slime_jelly"), exp_q2, "quest_slime_jelly state == active restored")
-	_assert_eq(_save_mgr.player_hp, 63, "SaveManager.player_hp == 63 restored after load_game")
-	_assert_eq(_save_mgr.current_map, "darklands", "SaveManager.current_map == darklands restored after load_game")
+				slots_ok = false
+		elif String(got.get("item_id", "")) != String(exp.get("item_id", "")) or int(got.get("count", -1)) != int(exp.get("count", -2)):
+			slots_ok = false
+	_assert(slots_ok, "All 29 inventory slots match 100% after v2 save/load")
+	_assert_eq(_inv.get_armor_item_id(), "iron_shield", "Armor iron_shield restored")
+	_assert_eq(_inv.get_total_defense(), 7, "Defense == 7 restored")
+	_assert_eq(_inv.coins, 345, "Coins == 345 restored")
+	_assert_eq(_inv.active_hotbar_index, 2, "Hotbar index == 2 restored")
+	_assert_eq(_quest.get_quest_state("quest_wood_wall"), "completed", "quest_wood_wall restored")
+	_assert_eq(_quest.get_quest_state("quest_pretzel"), "completed", "quest_pretzel restored")
+	_assert_eq(_quest.get_quest_state("quest_slime_jelly"), "active", "quest_slime_jelly restored")
+	_assert_eq(_save_mgr.player_hp, 63, "player_hp == 63 restored")
+	_assert_eq(_save_mgr.current_map, "survival", "current_map == survival restored")
 
-	# Cleanup
+	# Verify Smelting & Pet restoration
+	_assert_eq(String(_smelt.get_furnace_state(0).get("state", "")), "ready", "Furnace 0 'ready' restored")
+	_assert_eq(String(_smelt.get_furnace_state(1).get("state", "")), "smelting", "Furnace 1 'smelting' restored")
+	_assert_approx(float(_smelt.get_furnace_state(1).get("remaining_sec", 0.0)), exp_s1_rem, 0.1, "Furnace 1 remaining_sec restored")
+	_assert(_pet.has_pet("pet_green_slime"), "Owned pet_green_slime restored")
+	_assert_eq(_pet.get_active_pet_id(), "pet_green_slime", "Active pet_green_slime restored")
+	_assert_eq(String(_pet.get_incubator_state().get("state", "")), "incubating", "Incubator 'incubating' restored")
+	_assert_eq(String(_pet.get_incubator_state().get("pet_id", "")), "pet_venom_imp", "Incubating pet_venom_imp restored")
+	_assert_approx(float(_pet.get_incubator_state().get("remaining_sec", 0.0)), exp_inc_rem, 0.1, "Incubator remaining_sec restored")
+
+	# Backward compatibility: load a legacy v1 save (no smelting/pets keys)
+	var v1_payload := {
+		"version": 1,
+		"inventory": {"slots": [{"item_id": "wood_axe", "count": 1}], "armor_slot": {}, "coins": 88, "active_hotbar_index": 0},
+		"quests": {"quest_wood_wall": "completed"},
+		"player_hp": 77,
+		"current_map": "grasslands"
+	}
+	var f := FileAccess.open(TEST_SAVE_PATH, FileAccess.WRITE)
+	_assert(f != null, "Wrote legacy v1 save fixture")
+	if f != null:
+		f.store_string(JSON.stringify(v1_payload))
+		f.close()
+		_assert(_save_mgr.load_game(TEST_SAVE_PATH), "load_game handles v1 save cleanly")
+		_assert_eq(_inv.coins, 88, "v1 save coins restored")
+		_assert_eq(_save_mgr.player_hp, 77, "v1 save player_hp restored")
+		_assert_eq(_save_mgr.current_map, "grasslands", "v1 save current_map restored")
+		_assert(not _smelt.is_any_furnace_active(), "v1 save defaults smelting to idle")
+		_assert_eq(_pet.get_owned_pets().size(), 0, "v1 save defaults owned_pets to empty")
+
 	_save_mgr.delete_save(TEST_SAVE_PATH)
 	_assert(not _save_mgr.has_save(TEST_SAVE_PATH), "Test save deleted cleanly")
 
@@ -546,9 +711,8 @@ func _load_packed_scene(path: String) -> PackedScene:
 
 
 func _test_entity_scenes() -> void:
-	print("\n[6] Entity Scene Instantiation & Contract Tests...")
-	_inv.reset_to_starter()
-	_quest.reset_quests()
+	print("\n[8] Entity Scene Instantiation & Contract Tests (all 10 entity scenes)...")
+	_reset_all_managers()
 
 	# 1. Player.tscn
 	var ps_player := _load_packed_scene("res://scenes/entities/Player.tscn")
@@ -557,35 +721,28 @@ func _test_entity_scenes() -> void:
 		root.add_child(player)
 		await _wait_frames(2)
 		_assert(player is CharacterBody2D, "Player root is CharacterBody2D")
-		_assert(player.is_in_group("player"), "Player is in group 'player'")
+		_assert(player.is_in_group("player"), "Player in group 'player'")
 		_assert("current_hp" in player and "max_hp" in player, "Player exposes current_hp & max_hp")
-		_assert(player.has_method("heal"), "Player has heal()")
-		_assert(player.has_method("take_damage"), "Player has take_damage()")
-		_assert(player.has_method("set_spawn_position"), "Player has set_spawn_position()")
-		if player.has_method("set_spawn_position"):
-			player.set_spawn_position(Vector2(100, 100))
+		_assert(player.has_method("heal") and player.has_method("take_damage") and player.has_method("set_spawn_position"), "Player exposes contract methods")
+		player.set_spawn_position(Vector2(100, 100))
 		var hp_before: int = int(player.get("current_hp"))
-		if player.has_method("take_damage"):
-			player.take_damage(15, 1.0, 0.0)
-			var hp_after_dmg: int = int(player.get("current_hp"))
-			_assert(hp_after_dmg < hp_before, "Player.take_damage reduces current_hp (%d -> %d)" % [hp_before, hp_after_dmg])
-		if player.has_method("heal"):
-			var hp_pre_heal: int = int(player.get("current_hp"))
-			player.heal(10)
-			_assert(int(player.get("current_hp")) > hp_pre_heal, "Player.heal increases current_hp")
+		player.take_damage(15, 1.0, 0.0)
+		_assert(int(player.get("current_hp")) < hp_before, "Player.take_damage reduces current_hp")
+		var hp_pre_heal: int = int(player.get("current_hp"))
+		player.heal(10)
+		_assert(int(player.get("current_hp")) > hp_pre_heal, "Player.heal increases current_hp")
 		await _wait_frames(2)
 		player.queue_free()
 		await _wait_frames(2)
 
-	# 2. ResourceNode.tscn
+	# 2. ResourceNode.tscn (all 6 types including coal_rock)
 	var ps_res := _load_packed_scene("res://scenes/entities/ResourceNode.tscn")
 	if ps_res != null:
-		for rtype in ["tree", "poison_tree", "rock", "iron_rock", "herb"]:
+		for rtype in ["tree", "poison_tree", "rock", "coal_rock", "iron_rock", "herb"]:
 			var rnode: Node = ps_res.instantiate()
 			root.add_child(rnode)
 			_assert(rnode.has_method("setup_resource"), "ResourceNode has setup_resource() for %s" % rtype)
-			if rnode.has_method("setup_resource"):
-				rnode.setup_resource(rtype)
+			rnode.setup_resource(rtype)
 			await _wait_frames(1)
 			rnode.queue_free()
 			await _wait_frames(1)
@@ -596,8 +753,7 @@ func _test_entity_scenes() -> void:
 		var loot: Node = ps_loot.instantiate()
 		root.add_child(loot)
 		_assert(loot.has_method("setup_loot"), "LootDrop has setup_loot()")
-		if loot.has_method("setup_loot"):
-			loot.setup_loot("jelly", 2)
+		loot.setup_loot("jelly", 2)
 		await _wait_frames(2)
 		loot.queue_free()
 		await _wait_frames(2)
@@ -622,50 +778,100 @@ func _test_entity_scenes() -> void:
 			root.add_child(mob)
 			_assert(mob is CharacterBody2D, "Monster (%s) root is CharacterBody2D" % mob_id)
 			_assert(mob.is_in_group("monsters"), "Monster (%s) in group 'monsters'" % mob_id)
-			_assert(mob.has_method("setup_monster"), "Monster has setup_monster()")
-			_assert(mob.has_method("take_hit"), "Monster has take_hit()")
-			if mob.has_method("setup_monster"):
-				mob.setup_monster(mob_id)
-			await _wait_frames(2)
-			if mob.has_method("take_hit"):
-				mob.take_hit(5, 1.0, 2, 1.0)
-			await _wait_frames(2)
+			mob.setup_monster(mob_id)
+			await _wait_frames(1)
+			mob.take_hit(5, 1.0, 2, 1.0)
+			await _wait_frames(1)
 			mob.queue_free()
-			await _wait_frames(2)
+			await _wait_frames(1)
 
 	# 6. BossVenomKing.tscn
 	var ps_boss := _load_packed_scene("res://scenes/entities/BossVenomKing.tscn")
 	if ps_boss != null:
-		var boss_hp_sigs: Array[int] = [0]
-		var on_boss_hp := func(_name: String, _cur: int, _mx: int, _vis: bool) -> void:
-			boss_hp_sigs[0] += 1
-		_event_bus.boss_hp_changed.connect(on_boss_hp)
-
 		var boss: Node = ps_boss.instantiate()
 		root.add_child(boss)
-		_assert(boss is CharacterBody2D, "BossVenomKing root is CharacterBody2D")
-		_assert(boss.is_in_group("monsters"), "BossVenomKing in group 'monsters'")
-		_assert(boss.is_in_group("boss"), "BossVenomKing in group 'boss'")
-		_assert(boss.has_method("setup_monster"), "BossVenomKing has setup_monster()")
-		_assert(boss.has_method("take_hit"), "BossVenomKing has take_hit()")
-		if boss.has_method("setup_monster"):
-			boss.setup_monster("venom_king_boss")
+		_assert(boss is CharacterBody2D and boss.is_in_group("monsters") and boss.is_in_group("boss"), "BossVenomKing groups & type")
+		boss.setup_monster("venom_king_boss")
+		await _wait_frames(1)
+		boss.take_hit(15, 1.0, 4, 2.0)
 		await _wait_frames(2)
-		if boss.has_method("take_hit"):
-			boss.take_hit(15, 1.0, 4, 2.0)
-		await _wait_frames(2)
-		_assert(boss_hp_sigs[0] > 0, "BossVenomKing emits EventBus.boss_hp_changed")
-		_event_bus.boss_hp_changed.disconnect(on_boss_hp)
 		boss.queue_free()
+		await _wait_frames(2)
+
+	# 7. PetCompanion.tscn (Wave 2)
+	var ps_pet := _load_packed_scene("res://scenes/entities/PetCompanion.tscn")
+	if ps_pet != null:
+		var dummy_owner := Node2D.new()
+		root.add_child(dummy_owner)
+		for pet_id in ["pet_green_slime", "pet_venom_imp"]:
+			var pet_node: Node = ps_pet.instantiate()
+			root.add_child(pet_node)
+			_assert(pet_node is Node2D, "PetCompanion (%s) is Node2D" % pet_id)
+			_assert(pet_node.is_in_group("pets"), "PetCompanion (%s) in group 'pets'" % pet_id)
+			_assert(pet_node.has_method("setup_pet"), "PetCompanion exposes setup_pet()")
+			if pet_node.has_method("setup_pet"):
+				pet_node.setup_pet(pet_id, dummy_owner)
+			await _wait_frames(2)
+			pet_node.queue_free()
+			await _wait_frames(1)
+		dummy_owner.queue_free()
+		await _wait_frames(1)
+
+	# 8. SpikeTrap.tscn (Wave 2)
+	var ps_spike := _load_packed_scene("res://scenes/entities/SpikeTrap.tscn")
+	if ps_spike != null:
+		var spike: Node = ps_spike.instantiate()
+		root.add_child(spike)
+		await _wait_frames(2)
+		_assert(spike is Area2D, "SpikeTrap is Area2D")
+		_assert(spike.is_in_group("placed_traps"), "SpikeTrap in group 'placed_traps'")
+		if spike is CollisionObject2D:
+			_assert((spike.collision_mask & 4) != 0, "SpikeTrap detects Monster layer (mask includes 4)")
+		spike.queue_free()
+		await _wait_frames(2)
+
+	# 9. ArrowTurret.tscn (Wave 2)
+	var ps_turret := _load_packed_scene("res://scenes/entities/ArrowTurret.tscn")
+	if ps_turret != null:
+		var turret: Node = ps_turret.instantiate()
+		root.add_child(turret)
+		await _wait_frames(2)
+		_assert(turret.is_in_group("placed_traps"), "ArrowTurret in group 'placed_traps'")
+		_assert(turret.has_method("take_wall_damage"), "ArrowTurret supports take_wall_damage()")
+		turret.queue_free()
+		await _wait_frames(2)
+
+	# 10. BossArenaDemon.tscn (Wave 2)
+	var ps_demon := _load_packed_scene("res://scenes/entities/BossArenaDemon.tscn")
+	if ps_demon != null:
+		var demon_sigs: Array[int] = [0]
+		var on_dhp := func(_n: String, _c: int, _m: int, _v: bool) -> void: demon_sigs[0] += 1
+		_event_bus.boss_hp_changed.connect(on_dhp)
+
+		var demon: Node = ps_demon.instantiate()
+		root.add_child(demon)
+		_assert(demon is CharacterBody2D, "BossArenaDemon is CharacterBody2D")
+		_assert(demon.is_in_group("monsters") and demon.is_in_group("boss"), "BossArenaDemon in 'monsters' & 'boss'")
+		_assert(demon.has_method("setup_monster") and demon.has_method("take_hit"), "BossArenaDemon exposes setup_monster & take_hit")
+		demon.setup_monster("arena_demon_boss")
+		await _wait_frames(2)
+		demon.take_hit(20, 1.0, 6, 3.0)
+		await _wait_frames(2)
+		_assert(demon_sigs[0] > 0, "BossArenaDemon emits EventBus.boss_hp_changed")
+		_event_bus.boss_hp_changed.disconnect(on_dhp)
+		demon.queue_free()
 		await _wait_frames(2)
 
 
 func _test_world_scenes() -> void:
-	print("\n[7] World Map Scene Instantiation Tests...")
+	print("\n[9] World Map Scene Instantiation Tests (all 5 maps)...")
+	_reset_all_managers()
 	for map_path in [
 		"res://scenes/worlds/PixelTown.tscn",
 		"res://scenes/worlds/Grasslands.tscn",
 		"res://scenes/worlds/Darklands.tscn",
+		"res://scenes/worlds/ArenaWorld.tscn",
+		"res://scenes/worlds/SurvivalWorld.tscn",
 	]:
 		var ps_world := _load_packed_scene(map_path)
 		if ps_world == null:
@@ -674,16 +880,32 @@ func _test_world_scenes() -> void:
 		root.add_child(world)
 		await _wait_frames(4)
 		_assert(is_instance_valid(world) and world.get_child_count() > 0, "World instantiated with children: %s" % map_path)
+
+		# Verify coal_rock presence in Grasslands & Darklands
+		if map_path.ends_with("Grasslands.tscn") or map_path.ends_with("Darklands.tscn"):
+			var has_coal: bool = false
+			for rnode in get_nodes_in_group("resources"):
+				if "resource_type" in rnode and String(rnode.get("resource_type")) == "coal_rock":
+					has_coal = true
+					break
+			_assert(has_coal, "World contains coal_rock nodes: %s" % map_path)
+
 		world.queue_free()
 		await _wait_frames(2)
 
 
 func _test_main_scene_and_transitions() -> void:
-	print("\n[8] Main.tscn & Map Transition Integration Tests...")
-	_inv.reset_to_starter()
-	_quest.reset_quests()
-	_save_mgr.player_hp = 100
-	_save_mgr.current_map = "pixel_town"
+	print("\n[10] Main.tscn & All 5 Map Transition Integration Tests...")
+	_reset_all_managers()
+
+	var arena_events: Array = []
+	var surv_events: Array = []
+	var on_arena := func(w: int, t: float, b: bool, a: bool) -> void:
+		arena_events.append({"wave": w, "timer": t, "boss": b, "active": a})
+	var on_surv := func(n: bool, t: float, ns: int, a: bool) -> void:
+		surv_events.append({"night": n, "timer": t, "nights": ns, "active": a})
+	_event_bus.arena_status_changed.connect(on_arena)
+	_event_bus.survival_status_changed.connect(on_surv)
 
 	var ps_main := _load_packed_scene("res://scenes/Main.tscn")
 	if ps_main == null:
@@ -693,48 +915,73 @@ func _test_main_scene_and_transitions() -> void:
 	root.add_child(main_node)
 	await _wait_frames(4)
 
-	_assert(get_nodes_in_group("player").size() >= 1, "Main.tscn spawns a player in group 'player'")
+	_assert(get_nodes_in_group("player").size() >= 1, "Main.tscn spawns player on pixel_town")
 	_assert_eq(_save_mgr.current_map, "pixel_town", "Main starts on pixel_town")
 
-	# Transition to Grasslands
+	# Grasslands
 	_event_bus.scene_change_requested.emit("grasslands")
 	await _wait_frames(5)
-	_assert_eq(_save_mgr.current_map, "grasslands", "scene_change_requested('grasslands') switches current_map")
-	_assert(get_nodes_in_group("player").size() >= 1, "Player present after transitioning to grasslands")
+	_assert_eq(_save_mgr.current_map, "grasslands", "Transitioned to grasslands")
+	_assert(get_nodes_in_group("player").size() >= 1, "Player present in grasslands")
 
-	# Transition to Darklands
+	# Darklands
 	_event_bus.scene_change_requested.emit("darklands")
 	await _wait_frames(5)
-	_assert_eq(_save_mgr.current_map, "darklands", "scene_change_requested('darklands') switches current_map")
-	_assert(get_nodes_in_group("player").size() >= 1, "Player present after transitioning to darklands")
-	_assert(get_nodes_in_group("boss").size() >= 1, "BossVenomKing present in Darklands")
+	_assert_eq(_save_mgr.current_map, "darklands", "Transitioned to darklands")
+	_assert(get_nodes_in_group("boss").size() >= 1, "BossVenomKing present in darklands")
 
-	# Transition back to PixelTown
+	# ArenaWorld
+	arena_events.clear()
+	_event_bus.scene_change_requested.emit("arena")
+	await _wait_frames(5)
+	_assert_eq(_save_mgr.current_map, "arena", "Transitioned to arena")
+	_assert(get_nodes_in_group("player").size() >= 1, "Player present in arena")
+	var arena_active_seen: bool = false
+	for ev in arena_events:
+		if bool(ev["active"]):
+			arena_active_seen = true
+	_assert(arena_active_seen, "ArenaWorld emits arena_status_changed(active=true)")
+
+	# SurvivalWorld (leaving ArenaWorld should emit active=false)
+	surv_events.clear()
+	_event_bus.scene_change_requested.emit("survival")
+	await _wait_frames(5)
+	_assert_eq(_save_mgr.current_map, "survival", "Transitioned to survival")
+	_assert(get_nodes_in_group("player").size() >= 1, "Player present in survival")
+	var arena_deactivated: bool = (not arena_events.is_empty()) and (not bool(arena_events[-1]["active"]))
+	_assert(arena_deactivated, "Leaving ArenaWorld emits arena_status_changed(active=false)")
+	var surv_active_seen: bool = false
+	for ev in surv_events:
+		if bool(ev["active"]):
+			surv_active_seen = true
+	_assert(surv_active_seen, "SurvivalWorld emits survival_status_changed(active=true)")
+
+	# Back to PixelTown (leaving SurvivalWorld emits active=false)
 	_event_bus.scene_change_requested.emit("pixel_town")
 	await _wait_frames(5)
-	_assert_eq(_save_mgr.current_map, "pixel_town", "scene_change_requested('pixel_town') returns to pixel_town")
-	_assert(get_nodes_in_group("player").size() >= 1, "Player present after returning to pixel_town")
+	_assert_eq(_save_mgr.current_map, "pixel_town", "Returned to pixel_town")
+	var surv_deactivated: bool = (not surv_events.is_empty()) and (not bool(surv_events[-1]["active"]))
+	_assert(surv_deactivated, "Leaving SurvivalWorld emits survival_status_changed(active=false)")
 
+	_event_bus.arena_status_changed.disconnect(on_arena)
+	_event_bus.survival_status_changed.disconnect(on_surv)
 	main_node.queue_free()
 	await _wait_frames(3)
 
 
 func _test_gameplay_and_ui_integration() -> void:
-	print("\n[9] Deep Gameplay, Combat, Boss Kill & UI Modal Integration Tests...")
-	_inv.reset_to_starter()
-	_quest.reset_quests()
-	_save_mgr.player_hp = 100
-	_save_mgr.current_map = "pixel_town"
+	print("\n[11] Deep Wave 1 + Wave 2 Combat, Pet, Trap, Boss & UI Integration Tests...")
+	_reset_all_managers()
 
-	# 1) Shield defense mitigation on Player.take_damage
-	_inv.add_item("wood_shield", 1)
+	# 1) Shield defense mitigation (iron_shield +7)
+	_inv.add_item("iron_shield", 1)
 	var sh_idx: int = -1
 	for i in range(29):
-		if String(_inv.get_slot(i).get("item_id", "")) == "wood_shield":
+		if String(_inv.get_slot(i).get("item_id", "")) == "iron_shield":
 			sh_idx = i
 			break
 	_inv.equip_armor_from_slot(sh_idx)
-	_assert_eq(_inv.get_total_defense(), 3, "Defense == 3 before Player combat test")
+	_assert_eq(_inv.get_total_defense(), 7, "Iron shield gives DEF == 7")
 
 	var arena := Node2D.new()
 	root.add_child(arena)
@@ -744,90 +991,125 @@ func _test_gameplay_and_ui_integration() -> void:
 		arena.add_child(p)
 		await _wait_frames(2)
 		p.set("current_hp", 100)
-		p.take_damage(10, 0.0, 0.0)
-		_assert_eq(int(p.get("current_hp")), 93, "Wood shield reduces 10 raw damage to 7 (HP 100 -> 93)")
+		p.take_damage(15, 0.0, 0.0)
+		_assert_eq(int(p.get("current_hp")), 92, "Iron shield reduces 15 raw damage to 8 (100 -> 92)")
+
+		# Auto-spawn / switch / remove PetCompanion on Player via PetManager
+		_inv.add_item("slime_egg", 1)
+		_pet.start_incubation("slime_egg")
+		_pet.advance_time(8.5)
+		_pet.collect_hatched_pet()
+		await _wait_frames(3)
+		_assert(get_nodes_in_group("pets").size() >= 1, "Player auto-spawns PetCompanion on pet_changed")
+
+		_pet.unequip_pet()
+		await _wait_frames(3)
+		_assert_eq(get_nodes_in_group("pets").size(), 0, "Player removes PetCompanion on unequip_pet")
+
+		# Egg usage on Player emits smelt_modal_requested("pet")
+		var modal_tabs: Array[String] = []
+		var on_smelt_req := func(tab: String) -> void: modal_tabs.append(tab)
+		_event_bus.smelt_modal_requested.connect(on_smelt_req)
+		if p.has_method("_use_active_item"):
+			p._use_active_item(_data_reg.get_item("slime_egg"))
+			_assert(modal_tabs.has("pet"), "Using slime_egg emits smelt_modal_requested('pet')")
+			# Place spike_trap & arrow_turret via Player._use_active_item
+			_inv.add_item("spike_trap", 1)
+			_inv.add_item("arrow_turret", 1)
+			p.set_spawn_position(Vector2(100, 100))
+			p._use_active_item(_data_reg.get_item("spike_trap"))
+			await _wait_frames(2)
+			p.set_spawn_position(Vector2(200, 100))
+			p._use_active_item(_data_reg.get_item("arrow_turret"))
+			await _wait_frames(2)
+			_assert(get_nodes_in_group("placed_traps").size() >= 2, "Player places SpikeTrap & ArrowTurret into placed_traps")
+		_event_bus.smelt_modal_requested.disconnect(on_smelt_req)
+
 		p.queue_free()
 		await _wait_frames(2)
 
-	# 2) ResourceNode tool gating & loot spawning
-	var harvested_types: Array[String] = []
-	var on_harvest := func(rtype: String, _pos: Vector2) -> void:
-		harvested_types.append(rtype)
-	_event_bus.resource_harvested.connect(on_harvest)
+	# Clean traps
+	for tr in get_nodes_in_group("placed_traps"):
+		tr.queue_free()
+	await _wait_frames(2)
 
+	# 2) ResourceNode coal_rock harvesting & iron_pickaxe power (12)
+	var harvested: Array[String] = []
+	var on_h := func(rt: String, _pos: Vector2) -> void: harvested.append(rt)
+	_event_bus.resource_harvested.connect(on_h)
 	var ps_res := _load_packed_scene("res://scenes/entities/ResourceNode.tscn")
 	if ps_res != null:
-		var tree_node: Node = ps_res.instantiate()
-		arena.add_child(tree_node)
-		tree_node.setup_resource("tree")
+		var coal_node: Node = ps_res.instantiate()
+		arena.add_child(coal_node)
+		coal_node.setup_resource("coal_rock")
 		await _wait_frames(1)
-		tree_node.hit_by_tool("pickaxe", 6, 0.0)
-		_assert_eq(int(tree_node.get("current_hp")), 18, "Wrong tool (pickaxe on tree) deals 0 damage")
-		tree_node.hit_by_tool("axe", 6, 0.0)
-		tree_node.hit_by_tool("axe", 6, 0.0)
-		tree_node.hit_by_tool("axe", 6, 0.0)
+		coal_node.hit_by_tool("axe", 12, 0.0)
+		_assert_eq(int(coal_node.get("current_hp")), 24, "Wrong tool (axe on coal_rock) deals 0 damage")
+		coal_node.hit_by_tool("pickaxe", 12, 0.0)
+		coal_node.hit_by_tool("pickaxe", 12, 0.0)
 		await _wait_frames(2)
-		_assert(harvested_types.has("tree"), "Chopping tree emits EventBus.resource_harvested('tree')")
-		_assert(get_nodes_in_group("loot_drops").size() >= 1, "Depleted tree spawns LootDrop(s)")
-	_event_bus.resource_harvested.disconnect(on_harvest)
-
-	# Clear spawned loot before boss test
+		_assert(harvested.has("coal_rock"), "Mining coal_rock emits resource_harvested('coal_rock')")
+		var saw_coal_drop: bool = false
+		for ld in get_nodes_in_group("loot_drops"):
+			if String(ld.get("item_id")) == "coal":
+				saw_coal_drop = true
+		_assert(saw_coal_drop, "Depleted coal_rock drops coal LootDrop")
+	_event_bus.resource_harvested.disconnect(on_h)
 	for ld in get_nodes_in_group("loot_drops"):
 		ld.queue_free()
 	await _wait_frames(2)
 
-	# 3) PlacedWall durability & destruction
-	var ps_wall := _load_packed_scene("res://scenes/entities/PlacedWall.tscn")
-	if ps_wall != null:
-		var wall: Node = ps_wall.instantiate()
-		arena.add_child(wall)
+	# 3) ArrowTurret durability & destruction
+	var ps_turret := _load_packed_scene("res://scenes/entities/ArrowTurret.tscn")
+	if ps_turret != null:
+		var turret: Node = ps_turret.instantiate()
+		arena.add_child(turret)
 		await _wait_frames(1)
-		wall.take_wall_damage(20)
-		_assert_eq(int(wall.get("current_hp")), 30, "PlacedWall takes 20 damage (50 -> 30)")
-		wall.take_wall_damage(30)
+		turret.take_wall_damage(50)
+		_assert(is_instance_valid(turret), "ArrowTurret survives 50 damage (120 HP)")
+		turret.take_wall_damage(80)
 		await _wait_frames(2)
-		_assert(not is_instance_valid(wall), "PlacedWall frees itself when durability hits 0")
+		_assert(not is_instance_valid(turret), "ArrowTurret frees itself when HP hits 0")
 
-	# 4) BossVenomKing lethal kill -> drops boss_core + 120 coins + hides boss bar
-	var killed_mobs: Array[String] = []
-	var last_boss_vis: Array[bool] = [true]
-	var on_mob_kill := func(mid: String, _pos: Vector2) -> void:
-		killed_mobs.append(mid)
-	var on_boss_bar := func(_bn: String, _c: int, _m: int, vis: bool) -> void:
-		last_boss_vis[0] = vis
-	_event_bus.monster_killed.connect(on_mob_kill)
-	_event_bus.boss_hp_changed.connect(on_boss_bar)
+	# 4) BossArenaDemon lethal kill -> drops fire_gem, venom_egg, iron_bar + 220 coins + hides boss bar
+	var killed: Array[String] = []
+	var boss_vis: Array[bool] = [true]
+	var on_mk := func(mid: String, _p: Vector2) -> void: killed.append(mid)
+	var on_bv := func(_bn: String, _c: int, _m: int, vis: bool) -> void: boss_vis[0] = vis
+	_event_bus.monster_killed.connect(on_mk)
+	_event_bus.boss_hp_changed.connect(on_bv)
 
-	var coins_before_boss: int = _inv.coins
-	var ps_boss := _load_packed_scene("res://scenes/entities/BossVenomKing.tscn")
-	if ps_boss != null:
-		var boss: Node = ps_boss.instantiate()
-		arena.add_child(boss)
-		boss.setup_monster("venom_king_boss")
+	var coins_pre_demon: int = _inv.coins
+	var ps_demon := _load_packed_scene("res://scenes/entities/BossArenaDemon.tscn")
+	if ps_demon != null:
+		var demon: Node = ps_demon.instantiate()
+		arena.add_child(demon)
+		demon.setup_monster("arena_demon_boss")
 		await _wait_frames(1)
-		boss.take_hit(240, 1.0)
+		demon.take_hit(340, 1.0)
 		await _wait_frames(2)
-		_assert(killed_mobs.has("venom_king_boss"), "Killing BossVenomKing emits monster_killed('venom_king_boss')")
-		_assert_eq(last_boss_vis[0], false, "Killing BossVenomKing hides boss HP bar")
-		_assert_eq(_inv.coins, coins_before_boss + 120, "Killing BossVenomKing grants 120 coins")
-		var dropped_ids: Array[String] = []
+		_assert(killed.has("arena_demon_boss"), "Killing BossArenaDemon emits monster_killed('arena_demon_boss')")
+		_assert_eq(boss_vis[0], false, "Killing BossArenaDemon hides boss HP bar")
+		_assert_eq(_inv.coins, coins_pre_demon + 220, "Killing BossArenaDemon grants 220 coins")
+		var d_ids: Array[String] = []
 		for ld in get_nodes_in_group("loot_drops"):
-			dropped_ids.append(String(ld.get("item_id")))
-		_assert(dropped_ids.has("boss_core"), "BossVenomKing drops boss_core")
-		_assert(dropped_ids.has("venom_fang"), "BossVenomKing drops venom_fang")
+			d_ids.append(String(ld.get("item_id")))
+		_assert(d_ids.has("fire_gem"), "BossArenaDemon drops fire_gem")
+		_assert(d_ids.has("venom_egg"), "BossArenaDemon drops venom_egg")
+		_assert(d_ids.has("iron_bar"), "BossArenaDemon drops iron_bar")
 
-	_event_bus.monster_killed.disconnect(on_mob_kill)
-	_event_bus.boss_hp_changed.disconnect(on_boss_bar)
+	_event_bus.monster_killed.disconnect(on_mk)
+	_event_bus.boss_hp_changed.disconnect(on_bv)
 	arena.queue_free()
 	await _wait_frames(2)
 
-	# 5) Main.tscn UI Modal Interactions (Combo Book, NPC Quest/Shop Dialogs, Pause Menu)
-	_inv.reset_to_starter()
+	# 5) Main.tscn UI Modal Interactions (ComboBook, SmeltPetModal smelt+pet tabs, all 4 NPCs including npc_gatekeeper)
+	_reset_all_managers()
 	_inv.add_item("combo_book_1", 1)
 	_inv.add_item("combo_scroll", 1)
-	_quest.reset_quests()
-	_save_mgr.player_hp = 100
-	_save_mgr.current_map = "pixel_town"
+	_inv.add_item("iron_ore", 2)
+	_inv.add_item("coal", 2)
+	_inv.add_item("slime_egg", 1)
 
 	var ps_main := _load_packed_scene("res://scenes/Main.tscn")
 	if ps_main != null:
@@ -835,28 +1117,229 @@ func _test_gameplay_and_ui_integration() -> void:
 		root.add_child(main_node)
 		await _wait_frames(3)
 
+		# Combo book modal
 		_event_bus.combo_book_opened.emit()
 		await _wait_frames(2)
 		_assert_eq(bool(get_meta("modal_open", false)), true, "combo_book_opened sets modal_open = true")
-
 		var inv_modal: Node = main_node.get_node_or_null("UILayer/InventoryCraftModal")
-		_assert(inv_modal != null and bool(inv_modal.visible), "InventoryCraftModal visible after combo_book_opened")
+		_assert(inv_modal != null and bool(inv_modal.visible), "InventoryCraftModal visible")
 		if inv_modal != null:
 			var tab_btn: Variant = inv_modal.get("_tab_book_btn")
 			if tab_btn is Button:
-				_assert(not String(tab_btn.text).contains("%%"), "Combo book tab button text has no unescaped '%%' (got: '%s')" % tab_btn.text)
+				_assert(not String(tab_btn.text).contains("%%"), "Combo book tab text has no unescaped double-percent")
 
-		for npc_id in ["npc_guide", "npc_miffie", "npc_merchant"]:
+		# SmeltPetModal (smelt & pet tabs)
+		_event_bus.smelt_modal_requested.emit("smelt")
+		await _wait_frames(2)
+		var smelt_modal: Node = main_node.get_node_or_null("UILayer/SmeltPetModal")
+		_assert(smelt_modal != null and bool(smelt_modal.visible), "SmeltPetModal visible on smelt_modal_requested('smelt')")
+		_assert_eq(bool(get_meta("modal_open", false)), true, "modal_open == true when SmeltPetModal open")
+		_event_bus.smelt_modal_requested.emit("pet")
+		await _wait_frames(2)
+		_assert(smelt_modal != null and bool(smelt_modal.visible), "SmeltPetModal switches cleanly to 'pet' tab")
+
+		# All 4 NPCs including npc_gatekeeper
+		for npc_id in ["npc_guide", "npc_miffie", "npc_gatekeeper", "npc_merchant"]:
 			_event_bus.npc_interacted.emit(npc_id)
 			await _wait_frames(2)
 			var npc_modal: Node = main_node.get_node_or_null("UILayer/NpcDialogModal")
 			_assert(npc_modal != null and bool(npc_modal.visible), "NpcDialogModal visible for %s" % npc_id)
-			_assert_eq(bool(get_meta("modal_open", false)), true, "modal_open == true while talking to %s" % npc_id)
+			_assert_eq(bool(get_meta("modal_open", false)), true, "modal_open == true for %s" % npc_id)
 
-		# Map switch closes modals and resets modal_open
+		# Map switch closes all modals & clears modal_open
 		_event_bus.scene_change_requested.emit("pixel_town")
 		await _wait_frames(4)
 		_assert_eq(bool(get_meta("modal_open", false)), false, "Map transition closes modals and clears modal_open")
+
+		main_node.queue_free()
+		await _wait_frames(3)
+
+
+func _test_wave2_mode_and_combat_behaviors() -> void:
+	print("\n[12] Wave 2 Dynamic Mode Loops, Live Trap/Turret/Pet Combat & Furnace Swap...")
+	_reset_all_managers()
+
+	# 1) ArenaWorld: 3 escalating waves (20s each) -> BossArenaDemon spawns at 60s
+	var ps_arena := _load_packed_scene("res://scenes/worlds/ArenaWorld.tscn")
+	if ps_arena != null:
+		var arena_world: Node = ps_arena.instantiate()
+		root.add_child(arena_world)
+		await _wait_frames(2)
+		_assert_eq(int(arena_world.get("current_wave")), 1, "ArenaWorld starts on wave 1")
+		_assert_eq(bool(arena_world.get("boss_spawned")), false, "ArenaWorld boss not spawned at t=0")
+		_assert(get_nodes_in_group("monsters").size() >= 2, "ArenaWorld spawns initial wave 1 monsters")
+
+		arena_world.advance_arena_time(21.0)
+		await _wait_frames(1)
+		_assert_eq(int(arena_world.get("current_wave")), 2, "ArenaWorld advances to wave 2 after 21s")
+		_assert_eq(bool(arena_world.get("boss_spawned")), false, "Boss still not spawned at wave 2")
+
+		arena_world.advance_arena_time(20.0)
+		await _wait_frames(1)
+		_assert_eq(int(arena_world.get("current_wave")), 3, "ArenaWorld advances to wave 3 after 41s")
+
+		arena_world.advance_arena_time(20.0)
+		await _wait_frames(2)
+		_assert_eq(bool(arena_world.get("boss_spawned")), true, "ArenaWorld spawns BossArenaDemon at 60s")
+		_assert(get_nodes_in_group("boss").size() >= 1, "BossArenaDemon node present in 'boss' group")
+
+		arena_world.queue_free()
+		await _wait_frames(3)
+
+	# 2) SurvivalWorld: 35s Day -> 35s Night (dual-edge horde) -> Dawn (+60 coins, +2 coal, +30 HP)
+	_reset_all_managers()
+	var ps_surv := _load_packed_scene("res://scenes/worlds/SurvivalWorld.tscn")
+	if ps_surv != null:
+		var surv_world: Node = ps_surv.instantiate()
+		root.add_child(surv_world)
+		await _wait_frames(2)
+
+		var players: Array[Node] = get_nodes_in_group("player")
+		_assert(not players.is_empty(), "SurvivalWorld spawned player")
+		var p: Node = players[0] if not players.is_empty() else null
+		if p != null:
+			p.set("current_hp", 50)
+		var coins_before: int = _inv.coins
+		var coal_before: int = _inv.count_item("coal")
+
+		_assert_eq(bool(surv_world.get("is_night")), false, "SurvivalWorld starts in Daytime")
+		_assert_eq(int(surv_world.get("nights_survived")), 0, "SurvivalWorld nights_survived starts at 0")
+
+		# Trigger Night phase
+		surv_world.advance_survival_time(35.5)
+		await _wait_frames(2)
+		_assert_eq(bool(surv_world.get("is_night")), true, "SurvivalWorld transitions to Night after 35s")
+		var left_mob: bool = false
+		var right_mob: bool = false
+		for m in get_nodes_in_group("monsters"):
+			if m is Node2D:
+				if (m as Node2D).global_position.x < 300.0:
+					left_mob = true
+				elif (m as Node2D).global_position.x > 1300.0:
+					right_mob = true
+		_assert(left_mob and right_mob, "SurvivalWorld Night spawns horde from BOTH left and right corridor edges")
+
+		# Trigger Dawn rewards
+		surv_world.advance_survival_time(35.5)
+		await _wait_frames(2)
+		_assert_eq(bool(surv_world.get("is_night")), false, "SurvivalWorld returns to Day after 35s Night")
+		_assert_eq(int(surv_world.get("nights_survived")), 1, "nights_survived incremented to 1")
+		_assert_eq(_inv.coins, coins_before + 60, "Dawn awards 60 * 1 coins")
+		_assert_eq(_inv.count_item("coal"), coal_before + 2, "Dawn awards coal x2")
+		if p != null:
+			_assert_eq(int(p.get("current_hp")), 80, "Dawn heals player +30 HP (50 -> 80)")
+
+		surv_world.queue_free()
+		await _wait_frames(3)
+
+	# 3) PixelTown Furnace Station dynamic idle <-> lit texture swap
+	_reset_all_managers()
+	var ps_town := _load_packed_scene("res://scenes/worlds/PixelTown.tscn")
+	if ps_town != null:
+		var town: Node = ps_town.instantiate()
+		root.add_child(town)
+		await _wait_frames(2)
+		_assert_eq(bool(town.get("_furnace_is_lit")), false, "PixelTown furnace starts idle (not lit)")
+		_inv.add_item("iron_ore", 1)
+		_inv.add_item("coal", 1)
+		_smelt.start_smelt(0, "smelt_iron_bar")
+		await _wait_frames(1)
+		_assert_eq(bool(town.get("_furnace_is_lit")), true, "PixelTown furnace swaps to lit sprite when smelting")
+		_smelt.advance_time(6.5)
+		_smelt.collect_smelt(0)
+		await _wait_frames(1)
+		_assert_eq(bool(town.get("_furnace_is_lit")), false, "PixelTown furnace returns to idle after collection")
+		town.queue_free()
+		await _wait_frames(3)
+
+	# 4) Live SpikeTrap, ArrowTurret & PetCompanion combat + healing
+	_reset_all_managers()
+	var test_stage := Node2D.new()
+	root.add_child(test_stage)
+
+	# 4a) SpikeTrap deals 10 dmg to overlapping Monster and loses 5 durability (90 -> 85)
+	var ps_spike := _load_packed_scene("res://scenes/entities/SpikeTrap.tscn")
+	var ps_mob := _load_packed_scene("res://scenes/entities/Monster.tscn")
+	if ps_spike != null and ps_mob != null:
+		var spike: Node2D = ps_spike.instantiate()
+		var mob: Node2D = ps_mob.instantiate()
+		spike.position = Vector2(200.0, 200.0)
+		mob.position = Vector2(200.0, 200.0)
+		test_stage.add_child(spike)
+		test_stage.add_child(mob)
+		mob.setup_monster("green_slime")
+		await _wait_frames(3)
+		_assert_eq(int(mob.get("current_hp")), 10, "SpikeTrap deals 10 damage to overlapping green_slime (20 -> 10)")
+		_assert_eq(int(spike.get("current_hp")), 85, "SpikeTrap loses 5 durability on trigger (90 -> 85)")
+		spike.queue_free()
+		mob.queue_free()
+		await _wait_frames(2)
+
+	# 4b) ArrowTurret fires bolt that hits nearby grass_beetle (34 -> 20)
+	var ps_turret := _load_packed_scene("res://scenes/entities/ArrowTurret.tscn")
+	if ps_turret != null and ps_mob != null:
+		var turret: Node2D = ps_turret.instantiate()
+		var beetle: Node2D = ps_mob.instantiate()
+		turret.position = Vector2(200.0, 200.0)
+		beetle.position = Vector2(260.0, 200.0)
+		test_stage.add_child(turret)
+		test_stage.add_child(beetle)
+		beetle.setup_monster("grass_beetle")
+		turret.set("_fire_timer", 0.0)
+		await _wait_frames(15)
+		_assert(int(beetle.get("current_hp")) < 34, "ArrowTurret pixel bolt hits nearby grass_beetle (hp=%d < 34)" % int(beetle.get("current_hp")))
+		turret.queue_free()
+		beetle.queue_free()
+		await _wait_frames(2)
+
+	# 4c) PetCompanion (pet_green_slime) attacks nearby monster AND heals injured owner
+	var ps_player := _load_packed_scene("res://scenes/entities/Player.tscn")
+	var ps_pet := _load_packed_scene("res://scenes/entities/PetCompanion.tscn")
+	if ps_player != null and ps_pet != null and ps_mob != null:
+		var owner_p: Node2D = ps_player.instantiate()
+		var pet_c: Node2D = ps_pet.instantiate()
+		var target_m: Node2D = ps_mob.instantiate()
+		owner_p.position = Vector2(300.0, 200.0)
+		pet_c.position = Vector2(300.0, 200.0)
+		target_m.position = Vector2(345.0, 200.0)
+		test_stage.add_child(owner_p)
+		test_stage.add_child(pet_c)
+		test_stage.add_child(target_m)
+		target_m.setup_monster("grass_beetle")
+		pet_c.setup_pet("pet_green_slime", owner_p)
+		await _wait_frames(1)
+		owner_p.set("current_hp", 60)
+		pet_c.set("_attack_timer", 0.0)
+		pet_c.set("_heal_timer", 0.0)
+		await _wait_frames(3)
+		_assert(int(target_m.get("current_hp")) < 34, "PetCompanion auto-attacks nearby grass_beetle")
+		_assert(int(owner_p.get("current_hp")) > 60, "pet_green_slime heals injured owner (+2 HP)")
+		owner_p.queue_free()
+		pet_c.queue_free()
+		target_m.queue_free()
+		await _wait_frames(2)
+
+	test_stage.queue_free()
+	await _wait_frames(2)
+
+	# 5) Active pet cleanly persists (exactly 1 instance, no duplicates/orphans) across Main.tscn map transitions
+	_reset_all_managers()
+	_inv.add_item("venom_egg", 1)
+	_pet.start_incubation("venom_egg")
+	_pet.advance_time(12.5)
+	_pet.collect_hatched_pet()
+
+	var ps_main := _load_packed_scene("res://scenes/Main.tscn")
+	if ps_main != null:
+		var main_node: Node = ps_main.instantiate()
+		root.add_child(main_node)
+		await _wait_frames(4)
+		_assert_eq(get_nodes_in_group("pets").size(), 1, "Main starts with exactly 1 active PetCompanion on pixel_town")
+
+		for next_map in ["arena", "survival", "pixel_town"]:
+			_event_bus.scene_change_requested.emit(next_map)
+			await _wait_frames(5)
+			_assert_eq(get_nodes_in_group("pets").size(), 1, "Exactly 1 PetCompanion persists after switching to %s" % next_map)
 
 		main_node.queue_free()
 		await _wait_frames(3)

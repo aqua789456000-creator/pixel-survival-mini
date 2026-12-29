@@ -7,6 +7,7 @@ const PLAYER_SCENE_PATH: String = "res://scenes/entities/Player.tscn"
 const RESOURCE_SCENE_PATH: String = "res://scenes/entities/ResourceNode.tscn"
 const MONSTER_SCENE_PATH: String = "res://scenes/entities/Monster.tscn"
 const BOSS_SCENE_PATH: String = "res://scenes/entities/BossVenomKing.tscn"
+const ARENA_BOSS_SCENE_PATH: String = "res://scenes/entities/BossArenaDemon.tscn"
 
 const GROUND_Y: float = 216.0
 const VIEW_HEIGHT: float = 270.0
@@ -128,6 +129,10 @@ func _unhandled_input(event: InputEvent) -> void:
 				EventBus.npc_interacted.emit(String(target.get("id", "")))
 			elif kind == "portal":
 				EventBus.scene_change_requested.emit(String(target.get("target_map", "pixel_town")))
+			elif kind == "station":
+				var cb: Variant = target.get("callback", null)
+				if cb is Callable and (cb as Callable).is_valid():
+					(cb as Callable).call()
 
 
 func _is_modal_open() -> bool:
@@ -674,6 +679,113 @@ func spawn_boss_entity(pos: Vector2, monster_id: String = "venom_king_boss") -> 
 	if node.has_method("setup_monster"):
 		node.setup_monster(monster_id)
 	return node
+
+
+func spawn_arena_boss(pos: Vector2, monster_id: String = "arena_demon_boss") -> Node2D:
+	if not ResourceLoader.exists(ARENA_BOSS_SCENE_PATH):
+		return null
+	var scene := ResourceLoader.load(ARENA_BOSS_SCENE_PATH) as PackedScene
+	if scene == null:
+		return null
+	var node := scene.instantiate() as Node2D
+	if node == null:
+		return null
+	node.position = pos
+	entities_root.add_child(node)
+	if node.has_method("setup_monster"):
+		node.setup_monster(monster_id)
+	return node
+
+
+func spawn_station(
+	pos_bottom_center: Vector2,
+	station_id: String,
+	display_name: String,
+	tex_path: String,
+	fallback_col: Color,
+	callback: Callable
+) -> Dictionary:
+	var area := Area2D.new()
+	area.name = "Station_%s" % station_id
+	area.position = pos_bottom_center
+	area.collision_layer = LAYER_INTERACT
+	area.collision_mask = LAYER_PLAYER
+	area.monitoring = true
+	area.monitorable = true
+
+	var col := CollisionShape2D.new()
+	var shape := RectangleShape2D.new()
+	shape.size = Vector2(38.0, 40.0)
+	col.shape = shape
+	col.position = Vector2(0.0, -20.0)
+	area.add_child(col)
+
+	var visual_holder := Node2D.new()
+	visual_holder.name = "VisualHolder"
+	area.add_child(visual_holder)
+
+	var name_lbl := Label.new()
+	name_lbl.text = display_name
+	name_lbl.position = Vector2(-46.0, -44.0)
+	name_lbl.size = Vector2(92.0, 12.0)
+	name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	PixelTheme.style_label(name_lbl, 8, Color("#ffe39e"))
+	name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	area.add_child(name_lbl)
+
+	var status_marker := Label.new()
+	status_marker.text = ""
+	status_marker.position = Vector2(-12.0, -58.0)
+	status_marker.size = Vector2(24.0, 14.0)
+	status_marker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	PixelTheme.style_label(status_marker, 10, PixelTheme.COL_SUCCESS)
+	status_marker.visible = false
+	status_marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	area.add_child(status_marker)
+
+	var prompt := _create_interact_prompt("[E] %s" % display_name, -66.0)
+	area.add_child(prompt)
+
+	var entry: Dictionary = {
+		"kind": "station",
+		"id": station_id,
+		"area": area,
+		"visual_holder": visual_holder,
+		"prompt_panel": prompt,
+		"prompt_base_y": -66.0,
+		"quest_marker": status_marker,
+		"marker_base_y": -58.0,
+		"callback": callback
+	}
+	set_station_texture(entry, tex_path, fallback_col)
+	_interactables.append(entry)
+	area.body_entered.connect(_on_interactable_body_entered.bind(entry))
+	area.body_exited.connect(_on_interactable_body_exited.bind(entry))
+
+	interact_root.add_child(area)
+	return entry
+
+
+func set_station_texture(entry: Dictionary, tex_path: String, fallback_col: Color) -> void:
+	var holder: Node2D = entry.get("visual_holder", null)
+	if not is_instance_valid(holder):
+		return
+	for child in holder.get_children():
+		child.queue_free()
+	var tex: Texture2D = DataRegistry.load_texture(tex_path)
+	if tex != null:
+		var sp := Sprite2D.new()
+		sp.texture = tex
+		sp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		sp.position = Vector2(0.0, -float(tex.get_height()) * 0.5)
+		holder.add_child(sp)
+	else:
+		var cr := ColorRect.new()
+		cr.size = Vector2(28.0, 30.0)
+		cr.position = Vector2(-14.0, -30.0)
+		cr.color = fallback_col
+		cr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		holder.add_child(cr)
 
 
 func _align_node_bottom_to_y(node: Node2D, surface_y: float) -> void:
