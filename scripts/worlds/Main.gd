@@ -1,5 +1,6 @@
 extends Node2D
-## Root scene assembler: manages WorldContainer, 5 UI overlays on CanvasLayer, 5-map switching, modal state, and hotkeys.
+## Root scene assembler: manages WorldContainer, 7 UI overlays on CanvasLayer (incl. WorldSelectModal),
+## 5-map switching, modal state, Android Back navigation, and hotkeys.
 
 const MAP_SCENES: Dictionary = {
 	"pixel_town": "res://scenes/worlds/PixelTown.tscn",
@@ -14,6 +15,7 @@ const TOUCH_SCENE_PATH: String = "res://scenes/ui/TouchControls.tscn"
 const INV_MODAL_SCENE_PATH: String = "res://scenes/ui/InventoryCraftModal.tscn"
 const NPC_MODAL_SCENE_PATH: String = "res://scenes/ui/NpcDialogModal.tscn"
 const SMELT_PET_MODAL_SCENE_PATH: String = "res://scenes/ui/SmeltPetModal.tscn"
+const WORLD_SELECT_MODAL_SCENE_PATH: String = "res://scenes/ui/WorldSelectModal.tscn"
 const PAUSE_MENU_SCENE_PATH: String = "res://scenes/ui/PauseMenu.tscn"
 
 var current_map_id: String = "pixel_town"
@@ -26,6 +28,7 @@ var _touch_controls: Control = null
 var _inv_modal: Control = null
 var _npc_modal: Control = null
 var _smelt_pet_modal: Control = null
+var _world_select_modal: Control = null
 var _pause_menu: Control = null
 
 
@@ -60,11 +63,11 @@ func _notification(what: int) -> void:
 		SaveManager.save_game()
 		get_tree().quit()
 	elif what == NOTIFICATION_WM_GO_BACK_REQUEST:
-		# Android Back gesture: close open modals first, otherwise toggle Pause/Save menu
-		if _is_modal_visible(_inv_modal) or _is_modal_visible(_npc_modal) or _is_modal_visible(_smelt_pet_modal):
+		if _is_modal_visible(_inv_modal) or _is_modal_visible(_npc_modal) or _is_modal_visible(_smelt_pet_modal) or _is_modal_visible(_world_select_modal):
 			_close_modal_safe(_inv_modal)
 			_close_modal_safe(_npc_modal)
 			_close_modal_safe(_smelt_pet_modal)
+			_close_modal_safe(_world_select_modal)
 			_sync_modal_meta()
 		else:
 			_toggle_pause_menu()
@@ -77,6 +80,8 @@ func _exit_tree() -> void:
 		EventBus.combo_book_opened.disconnect(_on_combo_book_opened)
 	if EventBus.smelt_modal_requested.is_connected(_on_smelt_modal_requested):
 		EventBus.smelt_modal_requested.disconnect(_on_smelt_modal_requested)
+	if EventBus.world_selector_requested.is_connected(_on_world_selector_requested):
+		EventBus.world_selector_requested.disconnect(_on_world_selector_requested)
 
 
 func _mount_ui_scenes() -> void:
@@ -85,6 +90,7 @@ func _mount_ui_scenes() -> void:
 	_inv_modal = _instantiate_ui(INV_MODAL_SCENE_PATH, "InventoryCraftModal")
 	_npc_modal = _instantiate_ui(NPC_MODAL_SCENE_PATH, "NpcDialogModal")
 	_smelt_pet_modal = _instantiate_ui(SMELT_PET_MODAL_SCENE_PATH, "SmeltPetModal")
+	_world_select_modal = _instantiate_ui(WORLD_SELECT_MODAL_SCENE_PATH, "WorldSelectModal")
 	_pause_menu = _instantiate_ui(PAUSE_MENU_SCENE_PATH, "PauseMenu")
 
 	if is_instance_valid(_hud):
@@ -92,6 +98,8 @@ func _mount_ui_scenes() -> void:
 			_hud.inventory_button_pressed.connect(_toggle_inventory_modal)
 		if _hud.has_signal("smelt_pet_button_pressed"):
 			_hud.smelt_pet_button_pressed.connect(_toggle_smelt_pet_modal.bind("smelt"))
+		if _hud.has_signal("world_select_button_pressed"):
+			_hud.world_select_button_pressed.connect(_on_world_selector_requested)
 		if _hud.has_signal("pause_button_pressed"):
 			_hud.pause_button_pressed.connect(_toggle_pause_menu)
 		if _hud.has_signal("touch_toggle_pressed"):
@@ -99,7 +107,7 @@ func _mount_ui_scenes() -> void:
 		if is_instance_valid(_touch_controls) and _touch_controls.has_method("is_touch_enabled") and _hud.has_method("set_touch_indicator"):
 			_hud.set_touch_indicator(bool(_touch_controls.is_touch_enabled()))
 
-	for modal in [_inv_modal, _npc_modal, _smelt_pet_modal, _pause_menu]:
+	for modal in [_inv_modal, _npc_modal, _smelt_pet_modal, _world_select_modal, _pause_menu]:
 		if is_instance_valid(modal):
 			if modal.has_signal("modal_opened"):
 				modal.modal_opened.connect(_on_any_modal_opened.bind(modal))
@@ -133,16 +141,18 @@ func _connect_signals() -> void:
 	EventBus.scene_change_requested.connect(_on_scene_change_requested)
 	EventBus.combo_book_opened.connect(_on_combo_book_opened)
 	EventBus.smelt_modal_requested.connect(_on_smelt_modal_requested)
+	EventBus.world_selector_requested.connect(_on_world_selector_requested)
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause"):
 		get_viewport().set_input_as_handled()
 		AudioManager.play_sfx("sfx_ui_click")
-		if _is_modal_visible(_inv_modal) or _is_modal_visible(_npc_modal) or _is_modal_visible(_smelt_pet_modal):
+		if _is_modal_visible(_inv_modal) or _is_modal_visible(_npc_modal) or _is_modal_visible(_smelt_pet_modal) or _is_modal_visible(_world_select_modal):
 			_close_modal_safe(_inv_modal)
 			_close_modal_safe(_npc_modal)
 			_close_modal_safe(_smelt_pet_modal)
+			_close_modal_safe(_world_select_modal)
 			_sync_modal_meta()
 		elif _is_modal_visible(_pause_menu):
 			_close_modal_safe(_pause_menu)
@@ -175,8 +185,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		AudioManager.play_sfx("sfx_ui_click")
 		if current_map_id != "pixel_town":
-			EventBus.toast_requested.emit("正在返回像素镇...")
-			EventBus.scene_change_requested.emit("pixel_town")
+			EventBus.bomb_return_requested.emit()
 		else:
 			EventBus.toast_requested.emit("已在像素镇中")
 		return
@@ -188,8 +197,8 @@ func load_map(map_id: String) -> void:
 
 	current_map_id = target_id
 	SaveManager.current_map = target_id
+	EventBus.set_auto_attack(false)
 
-	# Clear any leftover boss HP bar, poison state, and Arena/Survival mode banners
 	EventBus.boss_hp_changed.emit("", 0, 1, false)
 	EventBus.player_poison_changed.emit(false)
 	EventBus.arena_status_changed.emit(0, 0.0, false, false)
@@ -200,7 +209,6 @@ func load_map(map_id: String) -> void:
 		if _hud.has_method("hide_mode_banners"):
 			_hud.hide_mode_banners()
 
-	# Cleanly remove old world before adding new one to prevent duplicate player group/physics overlap
 	for child in _world_container.get_children():
 		_world_container.remove_child(child)
 		child.queue_free()
@@ -223,9 +231,7 @@ func _toggle_inventory_modal() -> void:
 	if _is_modal_visible(_inv_modal):
 		_close_modal_safe(_inv_modal)
 	else:
-		_close_modal_safe(_npc_modal)
-		_close_modal_safe(_smelt_pet_modal)
-		_close_modal_safe(_pause_menu)
+		_close_all_modals()
 		if is_instance_valid(_inv_modal) and _inv_modal.has_method("open_modal"):
 			_inv_modal.open_modal(false)
 	_sync_modal_meta()
@@ -235,9 +241,7 @@ func _toggle_smelt_pet_modal(default_tab: String = "smelt") -> void:
 	if _is_modal_visible(_smelt_pet_modal):
 		_close_modal_safe(_smelt_pet_modal)
 	else:
-		_close_modal_safe(_inv_modal)
-		_close_modal_safe(_npc_modal)
-		_close_modal_safe(_pause_menu)
+		_close_all_modals()
 		if is_instance_valid(_smelt_pet_modal) and _smelt_pet_modal.has_method("open_modal"):
 			_smelt_pet_modal.open_modal(default_tab)
 	_sync_modal_meta()
@@ -247,34 +251,38 @@ func _toggle_pause_menu() -> void:
 	if _is_modal_visible(_pause_menu):
 		_close_modal_safe(_pause_menu)
 	else:
-		_close_modal_safe(_inv_modal)
-		_close_modal_safe(_npc_modal)
-		_close_modal_safe(_smelt_pet_modal)
+		_close_all_modals()
 		if is_instance_valid(_pause_menu) and _pause_menu.has_method("open_modal"):
 			_pause_menu.open_modal()
 	_sync_modal_meta()
 
 
 func _on_combo_book_opened() -> void:
-	_close_modal_safe(_npc_modal)
-	_close_modal_safe(_smelt_pet_modal)
-	_close_modal_safe(_pause_menu)
+	_close_all_modals()
 	if is_instance_valid(_inv_modal) and _inv_modal.has_method("open_modal"):
 		_inv_modal.open_modal(true)
 	_sync_modal_meta()
 
 
 func _on_smelt_modal_requested(default_tab: String) -> void:
-	_close_modal_safe(_inv_modal)
-	_close_modal_safe(_npc_modal)
-	_close_modal_safe(_pause_menu)
+	_close_all_modals()
 	if is_instance_valid(_smelt_pet_modal) and _smelt_pet_modal.has_method("open_modal"):
 		_smelt_pet_modal.open_modal(default_tab)
 	_sync_modal_meta()
 
 
+func _on_world_selector_requested() -> void:
+	if _is_modal_visible(_world_select_modal):
+		_close_modal_safe(_world_select_modal)
+	else:
+		_close_all_modals()
+		if is_instance_valid(_world_select_modal) and _world_select_modal.has_method("open_modal"):
+			_world_select_modal.open_modal()
+	_sync_modal_meta()
+
+
 func _on_any_modal_opened(opened_modal: Control) -> void:
-	for m in [_inv_modal, _npc_modal, _smelt_pet_modal, _pause_menu]:
+	for m in [_inv_modal, _npc_modal, _smelt_pet_modal, _world_select_modal, _pause_menu]:
 		if m != opened_modal and _is_modal_visible(m):
 			_close_modal_safe(m)
 	_sync_modal_meta()
@@ -284,6 +292,7 @@ func _close_all_modals() -> void:
 	_close_modal_safe(_inv_modal)
 	_close_modal_safe(_npc_modal)
 	_close_modal_safe(_smelt_pet_modal)
+	_close_modal_safe(_world_select_modal)
 	_close_modal_safe(_pause_menu)
 	_sync_modal_meta()
 
@@ -302,6 +311,7 @@ func _any_modal_open() -> bool:
 		_is_modal_visible(_inv_modal)
 		or _is_modal_visible(_npc_modal)
 		or _is_modal_visible(_smelt_pet_modal)
+		or _is_modal_visible(_world_select_modal)
 		or _is_modal_visible(_pause_menu)
 	)
 

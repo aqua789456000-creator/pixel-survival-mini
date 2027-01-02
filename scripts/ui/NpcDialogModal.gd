@@ -1,5 +1,5 @@
 extends Control
-## NPC Quest Dialog (npc_guide, npc_miffie) & Two-Column Buy/Sell Shop Modal (npc_merchant) for 480x270 viewport.
+## NPC Quest Dialog (Brutus, Miffie, Furnace Gatekeeper) & Two-Column Buy/Sell Shop Modal (Merchant) for 1280x720+ HD.
 
 const PixelTheme = preload("res://scripts/ui/PixelTheme.gd")
 
@@ -87,50 +87,53 @@ func _on_quest_updated(_qid: String, _st: String) -> void:
 func _build_ui() -> void:
 	var dim := ColorRect.new()
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.0, 0.0, 0.0, 0.60)
+	dim.color = Color(0.0, 0.0, 0.0, 0.64)
 	add_child(dim)
 
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(center)
+
 	var frame := PanelContainer.new()
-	frame.position = Vector2(46.0, 22.0)
-	frame.custom_minimum_size = Vector2(388.0, 226.0)
-	frame.size = Vector2(388.0, 226.0)
-	frame.add_theme_stylebox_override("panel", PixelTheme.make_panel_style(PixelTheme.COL_BG_DARK, PixelTheme.COL_GOLD, 2, 8, 6))
-	add_child(frame)
+	frame.custom_minimum_size = Vector2(960.0, 580.0)
+	frame.add_theme_stylebox_override("panel", PixelTheme.make_panel_style(PixelTheme.COL_BG_DARK, PixelTheme.COL_GOLD, 3, 18, 14))
+	center.add_child(frame)
 
 	var root_vbox := VBoxContainer.new()
-	root_vbox.add_theme_constant_override("separation", 5)
+	root_vbox.add_theme_constant_override("separation", 12)
 	frame.add_child(root_vbox)
 
-	# Header: Portrait + NPC Name + Coins + Close
+	# Header
 	var header := HBoxContainer.new()
-	header.add_theme_constant_override("separation", 6)
+	header.add_theme_constant_override("separation", 14)
+	header.alignment = BoxContainer.ALIGNMENT_CENTER
 	root_vbox.add_child(header)
 
 	var p_frame := Panel.new()
-	p_frame.custom_minimum_size = Vector2(28.0, 28.0)
-	p_frame.add_theme_stylebox_override("panel", PixelTheme.make_panel_style(PixelTheme.COL_BG_MID, PixelTheme.COL_BORDER_LIGHT, 1, 0, 0))
+	p_frame.custom_minimum_size = Vector2(64.0, 64.0)
+	p_frame.add_theme_stylebox_override("panel", PixelTheme.make_panel_style(PixelTheme.COL_BG_MID, PixelTheme.COL_BORDER_LIGHT, 2, 0, 0))
 	header.add_child(p_frame)
 
 	_portrait_host = Control.new()
-	_portrait_host.position = Vector2(2.0, 2.0)
-	_portrait_host.size = Vector2(24.0, 24.0)
+	_portrait_host.position = Vector2(4.0, 4.0)
+	_portrait_host.size = Vector2(56.0, 56.0)
 	p_frame.add_child(_portrait_host)
 
 	_npc_name_lbl = Label.new()
 	_npc_name_lbl.text = "NPC"
 	_npc_name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	PixelTheme.style_label(_npc_name_lbl, 11, PixelTheme.COL_GOLD)
+	PixelTheme.style_label(_npc_name_lbl, 24, PixelTheme.COL_GOLD, 3)
 	header.add_child(_npc_name_lbl)
 
 	_coins_lbl = Label.new()
 	_coins_lbl.text = "像素币: 20"
-	PixelTheme.style_label(_coins_lbl, 9, PixelTheme.COL_GOLD)
+	PixelTheme.style_label(_coins_lbl, 19, PixelTheme.COL_GOLD, 3)
 	header.add_child(_coins_lbl)
 
 	var close_btn := Button.new()
-	close_btn.text = " X "
-	close_btn.custom_minimum_size = Vector2(22.0, 18.0)
-	PixelTheme.style_button(close_btn, PixelTheme.COL_DANGER, 8, Color("#5a2433"))
+	close_btn.text = "  X  "
+	close_btn.custom_minimum_size = Vector2(52.0, 42.0)
+	PixelTheme.style_button(close_btn, PixelTheme.COL_DANGER, 18, Color("#5a2433"))
 	close_btn.pressed.connect(func() -> void:
 		AudioManager.play_sfx("sfx_ui_click")
 		close_modal()
@@ -139,95 +142,96 @@ func _build_ui() -> void:
 
 	# Quest View
 	_quest_view = VBoxContainer.new()
-	_quest_view.add_theme_constant_override("separation", 6)
+	_quest_view.add_theme_constant_override("separation", 12)
 	_quest_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root_vbox.add_child(_quest_view)
 
 	_quest_title_lbl = Label.new()
 	_quest_title_lbl.text = "任务标题"
-	PixelTheme.style_label(_quest_title_lbl, 10, Color("#8ce0ff"))
+	PixelTheme.style_label(_quest_title_lbl, 22, PixelTheme.COL_CYAN, 3)
 	_quest_view.add_child(_quest_title_lbl)
 
 	var dialog_panel := PanelContainer.new()
 	dialog_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	dialog_panel.add_theme_stylebox_override("panel", PixelTheme.make_panel_style(PixelTheme.COL_BG_PANEL, PixelTheme.COL_BORDER, 1, 6, 5))
+	dialog_panel.add_theme_stylebox_override("panel", PixelTheme.make_panel_style(PixelTheme.COL_BG_PANEL, PixelTheme.COL_BORDER, 2, 16, 14))
 	_quest_view.add_child(dialog_panel)
 
 	var dialog_vbox := VBoxContainer.new()
-	dialog_vbox.add_theme_constant_override("separation", 6)
+	dialog_vbox.add_theme_constant_override("separation", 14)
 	dialog_panel.add_child(dialog_vbox)
 
 	_quest_body_lbl = Label.new()
 	_quest_body_lbl.text = ""
 	_quest_body_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	PixelTheme.style_label(_quest_body_lbl, 9, PixelTheme.COL_TEXT)
+	_quest_body_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	PixelTheme.style_label(_quest_body_lbl, 20, PixelTheme.COL_TEXT, 2)
 	dialog_vbox.add_child(_quest_body_lbl)
 
 	_quest_progress_lbl = Label.new()
 	_quest_progress_lbl.text = ""
-	PixelTheme.style_label(_quest_progress_lbl, 8, PixelTheme.COL_GOLD)
+	PixelTheme.style_label(_quest_progress_lbl, 19, PixelTheme.COL_GOLD, 2)
 	dialog_vbox.add_child(_quest_progress_lbl)
 
 	_quest_reward_lbl = Label.new()
 	_quest_reward_lbl.text = ""
-	PixelTheme.style_label(_quest_reward_lbl, 8, PixelTheme.COL_SUCCESS)
+	PixelTheme.style_label(_quest_reward_lbl, 19, PixelTheme.COL_SUCCESS, 2)
 	dialog_vbox.add_child(_quest_reward_lbl)
 
 	var q_btn_row := HBoxContainer.new()
 	q_btn_row.alignment = BoxContainer.ALIGNMENT_END
-	q_btn_row.add_theme_constant_override("separation", 6)
+	q_btn_row.add_theme_constant_override("separation", 12)
 	_quest_view.add_child(q_btn_row)
 
 	_quest_action_btn = Button.new()
 	_quest_action_btn.text = "接受任务"
-	_quest_action_btn.custom_minimum_size = Vector2(132.0, 24.0)
-	PixelTheme.style_button(_quest_action_btn, PixelTheme.COL_GOLD, 9, Color("#2f6e49"))
+	_quest_action_btn.custom_minimum_size = Vector2(240.0, 50.0)
+	PixelTheme.style_button(_quest_action_btn, PixelTheme.COL_GOLD, 20, Color("#2f6e49"))
 	_quest_action_btn.pressed.connect(_on_quest_action_pressed)
 	q_btn_row.add_child(_quest_action_btn)
 
 	var q_close := Button.new()
 	q_close.text = "暂不对话"
-	q_close.custom_minimum_size = Vector2(72.0, 24.0)
-	PixelTheme.style_button(q_close, PixelTheme.COL_BORDER_LIGHT, 9)
+	q_close.custom_minimum_size = Vector2(140.0, 50.0)
+	PixelTheme.style_button(q_close, PixelTheme.COL_BORDER_LIGHT, 19)
 	q_close.pressed.connect(func() -> void:
 		AudioManager.play_sfx("sfx_ui_click")
 		close_modal()
 	)
 	q_btn_row.add_child(q_close)
 
-	# Shop View (2 columns: Buy & Sell)
+	# Shop View
 	_shop_view = VBoxContainer.new()
 	_shop_view.visible = false
-	_shop_view.add_theme_constant_override("separation", 4)
+	_shop_view.add_theme_constant_override("separation", 10)
 	_shop_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root_vbox.add_child(_shop_view)
 
 	_shop_greeting_lbl = Label.new()
 	_shop_greeting_lbl.text = ""
 	_shop_greeting_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	PixelTheme.style_label(_shop_greeting_lbl, 8, PixelTheme.COL_TEXT_MUTED)
+	PixelTheme.style_label(_shop_greeting_lbl, 17, PixelTheme.COL_TEXT_MUTED, 2)
 	_shop_view.add_child(_shop_greeting_lbl)
 
 	var shop_cols := HBoxContainer.new()
-	shop_cols.add_theme_constant_override("separation", 6)
+	shop_cols.add_theme_constant_override("separation", 12)
 	shop_cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_shop_view.add_child(shop_cols)
 
-	# Left column: Buy
+	# Buy Column
 	var buy_panel := PanelContainer.new()
 	buy_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	buy_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	buy_panel.add_theme_stylebox_override("panel", PixelTheme.make_panel_style(PixelTheme.COL_BG_PANEL, PixelTheme.COL_BORDER, 1, 4, 3))
+	buy_panel.add_theme_stylebox_override("panel", PixelTheme.make_panel_style(PixelTheme.COL_BG_PANEL, PixelTheme.COL_BORDER, 2, 10, 8))
 	shop_cols.add_child(buy_panel)
 
 	var buy_vbox := VBoxContainer.new()
-	buy_vbox.add_theme_constant_override("separation", 3)
+	buy_vbox.add_theme_constant_override("separation", 8)
 	buy_panel.add_child(buy_vbox)
 
 	var buy_hdr := Label.new()
-	buy_hdr.text = "【购买商品】"
+	buy_hdr.text = "【购买商品 · 钥匙/卷轴/蛋/装备】"
 	buy_hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	PixelTheme.style_label(buy_hdr, 8, PixelTheme.COL_SUCCESS)
+	PixelTheme.style_label(buy_hdr, 18, PixelTheme.COL_SUCCESS, 2)
 	buy_vbox.add_child(buy_hdr)
 
 	var buy_scroll := ScrollContainer.new()
@@ -236,24 +240,24 @@ func _build_ui() -> void:
 
 	_buy_list = VBoxContainer.new()
 	_buy_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_buy_list.add_theme_constant_override("separation", 3)
+	_buy_list.add_theme_constant_override("separation", 6)
 	buy_scroll.add_child(_buy_list)
 
-	# Right column: Sell
+	# Sell Column
 	var sell_panel := PanelContainer.new()
 	sell_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sell_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	sell_panel.add_theme_stylebox_override("panel", PixelTheme.make_panel_style(PixelTheme.COL_BG_PANEL, PixelTheme.COL_BORDER, 1, 4, 3))
+	sell_panel.add_theme_stylebox_override("panel", PixelTheme.make_panel_style(PixelTheme.COL_BG_PANEL, PixelTheme.COL_BORDER, 2, 10, 8))
 	shop_cols.add_child(sell_panel)
 
 	var sell_vbox := VBoxContainer.new()
-	sell_vbox.add_theme_constant_override("separation", 3)
+	sell_vbox.add_theme_constant_override("separation", 8)
 	sell_panel.add_child(sell_vbox)
 
 	var sell_hdr := Label.new()
 	sell_hdr.text = "【出售背包物品】"
 	sell_hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	PixelTheme.style_label(sell_hdr, 8, PixelTheme.COL_GOLD)
+	PixelTheme.style_label(sell_hdr, 18, PixelTheme.COL_GOLD, 2)
 	sell_vbox.add_child(sell_hdr)
 
 	var sell_scroll := ScrollContainer.new()
@@ -262,7 +266,7 @@ func _build_ui() -> void:
 
 	_sell_list = VBoxContainer.new()
 	_sell_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_sell_list.add_theme_constant_override("separation", 3)
+	_sell_list.add_theme_constant_override("separation", 6)
 	sell_scroll.add_child(_sell_list)
 
 
@@ -291,11 +295,11 @@ func _populate_npc_portrait(npc_id: String) -> void:
 		tr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		tr.size = Vector2(24.0, 24.0)
+		tr.size = Vector2(56.0, 56.0)
 		_portrait_host.add_child(tr)
 	else:
 		var cr := ColorRect.new()
-		cr.size = Vector2(24.0, 24.0)
+		cr.size = Vector2(56.0, 56.0)
 		cr.color = PixelTheme.COL_GOLD
 		_portrait_host.add_child(cr)
 
@@ -328,9 +332,8 @@ func _refresh_quest() -> void:
 		_quest_body_lbl.text = String(q.get("completed_text", ""))
 
 	var req_name: String = PixelTheme.get_item_display_name(req_id)
-	_quest_progress_lbl.text = "目标：【%s】 %d / %d" % [req_name, mini(have_cnt, req_cnt), req_cnt]
+	_quest_progress_lbl.text = "目标：【%s】  %d / %d" % [req_name, mini(have_cnt, req_cnt), req_cnt]
 
-	# Build reward text
 	var reward_parts: Array[String] = []
 	var reward_coins: int = int(q.get("reward_coins", 0))
 	if reward_coins > 0:
@@ -343,13 +346,13 @@ func _refresh_quest() -> void:
 		_quest_action_btn.visible = true
 		_quest_action_btn.disabled = false
 		_quest_action_btn.text = "接受任务"
-		PixelTheme.style_button(_quest_action_btn, PixelTheme.COL_GOLD, 9, Color("#2f6e49"))
+		PixelTheme.style_button(_quest_action_btn, PixelTheme.COL_GOLD, 20, Color("#2f6e49"))
 	elif st == "active":
 		_quest_action_btn.visible = true
 		var can_done: bool = QuestManager.can_complete_quest(qid)
 		_quest_action_btn.disabled = not can_done
 		_quest_action_btn.text = "交付任务（领取奖励）" if can_done else "材料尚未凑齐"
-		PixelTheme.style_button(_quest_action_btn, PixelTheme.COL_SUCCESS if can_done else PixelTheme.COL_BORDER, 9, Color("#2f6e49") if can_done else PixelTheme.COL_BTN_DISABLED)
+		PixelTheme.style_button(_quest_action_btn, PixelTheme.COL_SUCCESS if can_done else PixelTheme.COL_BORDER, 20, Color("#2f6e49") if can_done else PixelTheme.COL_BTN_DISABLED)
 	else:
 		_quest_action_btn.visible = false
 		_quest_progress_lbl.text = "✓ 任务已完成！"
@@ -378,7 +381,6 @@ func _refresh_shop() -> void:
 	_npc_name_lbl.text = String(cfg.get("npc_name", "杂货商人"))
 	_shop_greeting_lbl.text = String(cfg.get("greeting", "欢迎光临！"))
 
-	# Populate Buy column
 	for child in _buy_list.get_children():
 		child.queue_free()
 	var stock: Array = cfg.get("stock", [])
@@ -397,7 +399,6 @@ func _refresh_shop() -> void:
 		)
 		_buy_list.add_child(row)
 
-	# Populate Sell column (unique sellable items in inventory)
 	for child in _sell_list.get_children():
 		child.queue_free()
 	var counts: Dictionary = {}
@@ -415,7 +416,7 @@ func _refresh_shop() -> void:
 		var empty_lbl := Label.new()
 		empty_lbl.text = "背包暂无可售物品"
 		empty_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		PixelTheme.style_label(empty_lbl, 8, PixelTheme.COL_TEXT_MUTED)
+		PixelTheme.style_label(empty_lbl, 17, PixelTheme.COL_TEXT_MUTED, 2)
 		_sell_list.add_child(empty_lbl)
 	else:
 		for iid in counts.keys():
@@ -425,7 +426,7 @@ func _refresh_shop() -> void:
 			var row := _make_shop_row(
 				String(iid),
 				"%s x%d (+%d币)" % [String(item_def.get("name", iid)), cnt, sell_p],
-				"卖1",
+				"卖 1",
 				true,
 				_on_sell_item_clicked.bind(String(iid))
 			)
@@ -434,29 +435,30 @@ func _refresh_shop() -> void:
 
 func _make_shop_row(item_id: String, label_text: String, btn_text: String, enabled: bool, callback: Callable) -> PanelContainer:
 	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", PixelTheme.make_panel_style(PixelTheme.COL_BG_DARK, PixelTheme.COL_BORDER, 1, 3, 2))
+	panel.add_theme_stylebox_override("panel", PixelTheme.make_panel_style(PixelTheme.COL_BG_DARK, PixelTheme.COL_BORDER, 2, 8, 6))
 
 	var hbox := HBoxContainer.new()
-	hbox.add_theme_constant_override("separation", 4)
+	hbox.add_theme_constant_override("separation", 10)
+	hbox.alignment = BoxContainer.ALIGNMENT_CENTER
 	panel.add_child(hbox)
 
 	var icon_box := Control.new()
-	icon_box.custom_minimum_size = Vector2(16.0, 16.0)
-	PixelTheme.populate_item_icon(icon_box, item_id, 16)
+	icon_box.custom_minimum_size = Vector2(36.0, 36.0)
+	PixelTheme.populate_item_icon(icon_box, item_id, 36)
 	hbox.add_child(icon_box)
 
 	var lbl := Label.new()
 	lbl.text = label_text
 	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lbl.clip_text = true
-	PixelTheme.style_label(lbl, 7, PixelTheme.COL_TEXT)
+	PixelTheme.style_label(lbl, 17, PixelTheme.COL_TEXT, 2)
 	hbox.add_child(lbl)
 
 	var btn := Button.new()
 	btn.text = btn_text
 	btn.disabled = not enabled
-	btn.custom_minimum_size = Vector2(30.0, 16.0)
-	PixelTheme.style_button(btn, PixelTheme.COL_GOLD if enabled else PixelTheme.COL_BORDER, 7)
+	btn.custom_minimum_size = Vector2(76.0, 36.0)
+	PixelTheme.style_button(btn, PixelTheme.COL_GOLD if enabled else PixelTheme.COL_BORDER, 16)
 	btn.pressed.connect(callback)
 	hbox.add_child(btn)
 

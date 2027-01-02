@@ -59,29 +59,56 @@ func setup_monster(p_monster_id: String) -> void:
 		_apply_monster_def()
 
 
+var _sprite_scale_bounce: Vector2 = Vector2.ONE
+
+
 func take_hit(
 	damage: int,
 	knockback_dir: float,
 	poison_dps: int = 0,
 	poison_duration: float = 0.0
 ) -> void:
+	take_hit_detailed(damage, knockback_dir, poison_dps, poison_duration, 145.0, false)
+
+
+func take_hit_detailed(
+	damage: int,
+	knockback_dir: float,
+	poison_dps: int = 0,
+	poison_duration: float = 0.0,
+	knockback_force: float = 145.0,
+	is_crit: bool = false
+) -> void:
 	if _is_dead:
 		return
 	var dmg: int = maxi(1, damage)
 	current_hp = maxi(0, current_hp - dmg)
-	_hurt_flash_timer = 0.14
+	_hurt_flash_timer = 0.16
+	_sprite_scale_bounce = Vector2(1.42, 0.64) if is_crit else Vector2(1.30, 0.74)
 
-	if absf(knockback_dir) > 0.01:
-		velocity.x = signf(knockback_dir) * 115.0
-		velocity.y = minf(velocity.y, -95.0)
+	if absf(knockback_dir) > 0.01 and knockback_force > 1.0:
+		velocity.x = signf(knockback_dir) * knockback_force
+		velocity.y = minf(velocity.y, -110.0 if knockback_force >= 180.0 else -88.0)
 
 	AudioManager.play_sfx("sfx_hit_mob")
-	var text_col: Color = Color(0.82, 0.45, 1.0) if (poison_dps > 0 and poison_duration > 0.0) else Color.WHITE
+	var spark_col: Color = _get_monster_blood_color()
+	EntityVFX.spawn_hit_sparks(
+		get_parent(),
+		global_position + Vector2(0.0, -14.0),
+		Color(1.0, 0.90, 0.28) if is_crit else spark_col,
+		Color.WHITE,
+		12 if is_crit else 8,
+		knockback_dir,
+		125.0 if is_crit else 92.0
+	)
+	var text_col: Color = Color(1.0, 0.88, 0.22) if is_crit else (Color(0.82, 0.45, 1.0) if (poison_dps > 0 and poison_duration > 0.0) else Color.WHITE)
+	var label_str: String = "★%d!" % dmg if is_crit else "-%d" % dmg
 	EntityVFX.spawn_floating_text(
 		get_parent(),
 		global_position + Vector2(0.0, -30.0),
-		"-%d" % dmg,
-		text_col
+		label_str,
+		text_col,
+		is_crit
 	)
 
 	if poison_dps > 0 and poison_duration > 0.0:
@@ -90,7 +117,24 @@ func take_hit(
 
 	queue_redraw()
 	if current_hp <= 0:
+		EntityVFX.spawn_hit_sparks(get_parent(), global_position + Vector2(0.0, -14.0), spark_col, Color(1.0, 0.95, 0.65), 14, 0.0, 120.0)
 		_die()
+
+
+func _get_monster_blood_color() -> Color:
+	match monster_id:
+		"pink_slime":
+			return Color("#f6757a")
+		"fira":
+			return Color("#f77622")
+		"mummy":
+			return Color("#ead4aa")
+		"venom_slime":
+			return Color("#b55088")
+		"grass_beetle":
+			return Color("#d77643")
+		_:
+			return Color("#63c74d")
 
 
 func _build_nodes() -> void:
@@ -150,11 +194,7 @@ func _apply_monster_def() -> void:
 
 	var fw: int = int(def.get("frame_width", 32))
 	var fh: int = int(def.get("frame_height", 32))
-	var fallback_col := Color(0.28, 0.82, 0.35, 1.0)
-	if monster_id == "grass_beetle":
-		fallback_col = Color(0.65, 0.38, 0.22, 1.0)
-	elif monster_id == "venom_slime":
-		fallback_col = Color(0.58, 0.25, 0.78, 1.0)
+	var fallback_col := _get_monster_blood_color()
 
 	if _sprite != null:
 		var sheet_path: String = String(def.get("sprite_sheet", ""))
@@ -192,20 +232,42 @@ func _physics_process(delta: float) -> void:
 	var player: Node2D = _find_player()
 	var hop_aggro_venom: float = 2400.0 if relentless_aggro else 260.0
 	var hop_aggro_slime: float = 2400.0 if relentless_aggro else 220.0
-	match ai_type:
-		"patrol_charge":
-			_ai_patrol_charge(delta, player)
-		"venom_hop":
-			_ai_slime_hop(delta, player, hop_aggro_venom, 1.55)
-		_:
-			_ai_slime_hop(delta, player, hop_aggro_slime, 1.40)
+	if ai_type == "flying_chase":
+		_ai_flying_chase(delta, player)
+	else:
+		match ai_type:
+			"patrol_charge":
+				_ai_patrol_charge(delta, player)
+			"venom_hop":
+				_ai_slime_hop(delta, player, hop_aggro_venom, 1.55)
+			_:
+				_ai_slime_hop(delta, player, hop_aggro_slime, 1.40)
+		velocity.y = minf(velocity.y + GRAVITY * delta, MAX_FALL_SPEED)
 
-	velocity.y = minf(velocity.y + GRAVITY * delta, MAX_FALL_SPEED)
 	move_and_slide()
 
 	_handle_wall_collisions()
 	_check_player_contact(player)
+	_sprite_scale_bounce = _sprite_scale_bounce.lerp(Vector2.ONE, minf(1.0, delta * 15.0))
+	if _sprite != null:
+		_sprite.scale = _sprite_scale_bounce
 	_update_visuals(delta)
+
+
+func _ai_flying_chase(delta: float, player: Node2D) -> void:
+	var aggro: float = 2400.0 if relentless_aggro else 250.0
+	if player != null and global_position.distance_to(player.global_position) <= aggro:
+		var target_pos: Vector2 = player.global_position + Vector2(0.0, -14.0)
+		var to_p: Vector2 = (target_pos - global_position).normalized()
+		_facing_dir = 1.0 if to_p.x >= 0.0 else -1.0
+		velocity = velocity.move_toward(to_p * move_speed * 1.15, 210.0 * delta)
+	else:
+		var hover_y: float = (_spawn_origin.y - 24.0) + sin(_anim_timer * 2.5) * 14.0
+		velocity.x = move_toward(velocity.x, _patrol_dir * move_speed * 0.65, 160.0 * delta)
+		velocity.y = move_toward(velocity.y, (hover_y - global_position.y) * 2.2, 160.0 * delta)
+		if absf(global_position.x - _spawn_origin.x) > 80.0:
+			_patrol_dir = -signf(global_position.x - _spawn_origin.x)
+		_facing_dir = _patrol_dir
 
 
 func _ai_slime_hop(delta: float, player: Node2D, aggro_range: float, hop_speed_mult: float) -> void:

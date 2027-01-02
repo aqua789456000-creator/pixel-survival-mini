@@ -44,6 +44,7 @@ var _charge_timer: float = 0.0
 var _summon_timer: float = 6.0
 var _anim_timer: float = 0.0
 var _hurt_flash_timer: float = 0.0
+var _recoil_scale: Vector2 = Vector2.ONE
 var _wall_attack_cooldown: float = 0.0
 var _poison_dps: int = 0
 var _poison_timer: float = 0.0
@@ -83,24 +84,47 @@ func take_hit(
 	poison_dps: int = 0,
 	poison_duration: float = 0.0
 ) -> void:
+	take_hit_detailed(damage, knockback_dir, 140.0, false, poison_dps, poison_duration)
+
+
+func take_hit_detailed(
+	damage: int,
+	knockback_dir: float,
+	knockback_strength: float = 140.0,
+	is_crit: bool = false,
+	poison_dps: int = 0,
+	poison_duration: float = 0.0
+) -> void:
 	if _is_dead:
 		return
 	var dmg: int = maxi(1, damage)
 	current_hp = maxi(0, current_hp - dmg)
-	_hurt_flash_timer = 0.14
+	_hurt_flash_timer = 0.16 if is_crit else 0.13
+	_recoil_scale = Vector2(1.22, 0.80) if is_crit else Vector2(1.14, 0.88)
 	_ensure_bar_visible()
 
-	# Boss has heavy knockback resistance
-	if absf(knockback_dir) > 0.01 and _state == BossState.IDLE_CHASE:
-		velocity.x += signf(knockback_dir) * 42.0
+	# Boss has heavy knockback resistance, scaled slightly by weapon knockback
+	if absf(knockback_dir) > 0.01 and _state == BossState.IDLE_CHASE and knockback_strength > 10.0:
+		velocity.x += signf(knockback_dir) * clampf(knockback_strength * 0.24, 18.0, 58.0)
 
-	AudioManager.play_sfx("sfx_hit_mob", 0.82)
-	var text_col: Color = Color(0.82, 0.45, 1.0) if (poison_dps > 0 and poison_duration > 0.0) else Color.WHITE
+	AudioManager.play_sfx("sfx_crit" if is_crit else "sfx_hit_mob", 0.86 if is_crit else 0.78)
+	var spark_col: Color = Color(1.0, 0.90, 0.28) if is_crit else (Color(0.55, 1.0, 0.42) if monster_id == "rexy_boss" else Color(0.84, 0.50, 1.0))
+	EntityVFX.spawn_hit_sparks(
+		get_parent(),
+		global_position + Vector2(0.0, -30.0),
+		spark_col,
+		Color.WHITE,
+		11 if is_crit else 7,
+		knockback_dir,
+		125.0 if is_crit else 92.0
+	)
+	var text_col: Color = Color(1.0, 0.90, 0.22) if is_crit else (Color(0.82, 0.45, 1.0) if (poison_dps > 0 and poison_duration > 0.0) else Color.WHITE)
 	EntityVFX.spawn_floating_text(
 		get_parent(),
-		global_position + Vector2(0.0, -58.0),
-		"-%d" % dmg,
-		text_col
+		global_position + Vector2(0.0, -60.0),
+		("CRIT -%d!" % dmg) if is_crit else ("-%d" % dmg),
+		text_col,
+		is_crit
 	)
 
 	if poison_dps > 0 and poison_duration > 0.0:
@@ -277,12 +301,24 @@ func _trigger_slam_impact(player: Node2D) -> void:
 	_state = BossState.IDLE_CHASE
 	_jump_timer = jump_interval
 	velocity.x *= 0.3
+	_recoil_scale = Vector2(1.30, 0.72)
 	AudioManager.play_sfx("sfx_hit_mob", 0.56)
+	EventBus.camera_shake_requested.emit(5.8, 0.24)
+	var shock_col: Color = Color(0.96, 0.62, 0.24, 0.95) if monster_id == "rexy_boss" else Color(0.55, 0.96, 0.35, 0.95)
 	EntityVFX.spawn_shockwave(
 		get_parent(),
 		global_position,
-		Color(0.55, 0.96, 0.35, 0.95),
+		shock_col,
 		SLAM_SHOCKWAVE_RADIUS
+	)
+	EntityVFX.spawn_hit_sparks(
+		get_parent(),
+		global_position + Vector2(0.0, -6.0),
+		shock_col,
+		Color.WHITE,
+		10,
+		0.0,
+		110.0
 	)
 
 	if player != null and player.has_method("take_damage"):
@@ -325,11 +361,13 @@ func _try_summon_minion() -> void:
 	_summoned_minions.append(minion)
 
 	AudioManager.play_sfx("sfx_slime_jump", 0.85)
+	var summon_def: Dictionary = DataRegistry.get_monster(summon_monster_id)
+	var summon_name: String = String(summon_def.get("name", "小怪"))
 	EntityVFX.spawn_floating_text(
 		parent_node,
 		global_position + Vector2(0.0, -64.0),
-		"召唤毒液史莱姆!",
-		Color(0.76, 0.48, 1.0)
+		"召唤 %s!" % summon_name,
+		Color(1.0, 0.72, 0.38) if monster_id == "rexy_boss" else Color(0.76, 0.48, 1.0)
 	)
 
 
@@ -395,27 +433,31 @@ func _update_visuals(delta: float) -> void:
 	if _sprite == null:
 		return
 	_sprite.flip_h = (_facing_dir < 0.0)
+	_recoil_scale = _recoil_scale.lerp(Vector2.ONE, clampf(delta * 14.0, 0.0, 1.0))
 
+	var base_scale := Vector2.ONE
 	match _state:
 		BossState.CHARGE_SLAM:
 			_sprite.frame = 1
-			_sprite.scale = Vector2(1.20, 0.80)
+			base_scale = Vector2(1.20, 0.80)
 		BossState.AIR_SLAM:
 			_sprite.frame = 2 if velocity.y < 0.0 else 3
-			_sprite.scale = Vector2(0.90, 1.12)
+			base_scale = Vector2(0.90, 1.12)
 		BossState.IDLE_CHASE:
-			_sprite.scale = Vector2.ONE
+			base_scale = Vector2.ONE
 			if not is_on_floor():
 				_sprite.frame = 2 if velocity.y < 0.0 else 3
 			else:
 				_anim_timer += delta * 2.8
 				_sprite.frame = int(_anim_timer) % 2
 
+	_sprite.scale = Vector2(base_scale.x * _recoil_scale.x, base_scale.y * _recoil_scale.y)
+
 	if _hurt_flash_timer > 0.0:
 		_hurt_flash_timer = maxf(0.0, _hurt_flash_timer - delta)
 		_sprite.modulate = Color(2.4, 2.4, 2.4, 1.0)
 	elif _state == BossState.CHARGE_SLAM:
-		_sprite.modulate = Color(0.85, 1.35, 0.65, 1.0)
+		_sprite.modulate = Color(1.30, 0.95, 0.65, 1.0) if monster_id == "rexy_boss" else Color(0.85, 1.35, 0.65, 1.0)
 	elif _poison_timer > 0.0:
 		_sprite.modulate = Color(0.88, 0.62, 1.0, 1.0)
 	else:
@@ -436,6 +478,16 @@ func _die() -> void:
 
 	EventBus.boss_hp_changed.emit(boss_name, 0, max_hp, false)
 	AudioManager.play_sfx("sfx_quest_done")
+	EventBus.camera_shake_requested.emit(7.0, 0.30)
+	EntityVFX.spawn_hit_sparks(
+		get_parent(),
+		global_position + Vector2(0.0, -30.0),
+		Color(1.0, 0.85, 0.30),
+		Color.WHITE,
+		18,
+		0.0,
+		140.0
+	)
 
 	if coin_drop > 0:
 		InventoryManager.add_coins(coin_drop)
@@ -460,7 +512,7 @@ func _die() -> void:
 					_spawn_single_loot(parent_node, drop_item_id, qty)
 
 	EventBus.monster_killed.emit(monster_id, global_position)
-	EventBus.toast_requested.emit("讨伐成功！剧毒史莱姆王已被击败！")
+	EventBus.toast_requested.emit("★ 讨伐成功！%s 已被击败！" % boss_name)
 	queue_free()
 
 

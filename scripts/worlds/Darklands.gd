@@ -122,8 +122,9 @@ func _build_world() -> void:
 	for ms in monster_spawns:
 		register_monster_spawn(ms["pos"], String(ms["id"]), 18.0)
 
-	# Boss Venom King in rightmost open arena
+	# Boss Venom King in rightmost open arena + Free Exploration Reward Chest
 	spawn_boss_entity(Vector2(1740.0, GROUND_Y - 40.0), "venom_king_boss")
+	spawn_treasure_chest(Vector2(1915.0, GROUND_Y), "darklands_reward_chest", "free_reward")
 
 	# Spawn player safely on the left entrance
 	spawn_player(Vector2(104.0, GROUND_Y - 24.0))

@@ -108,6 +108,32 @@ EXPECTED_SPRITES: list[tuple[str, int, int, int]] = [
     ("pet_green_slime_sheet.png", 64, 16, 4),
     ("pet_venom_imp_sheet.png", 64, 16, 4),
     ("boss_arena_demon_sheet.png", 256, 64, 4),
+    # --- v1.0 Authentic PS2 Overhaul: 25 new PNGs (Total = 93) ---
+    ("icon_plunger.png", 16, 16, 1),
+    ("icon_gradius.png", 16, 16, 1),
+    ("icon_bone.png", 16, 16, 1),
+    ("icon_copper_ore.png", 16, 16, 1),
+    ("icon_copper_bar.png", 16, 16, 1),
+    ("icon_copper_pickaxe.png", 16, 16, 1),
+    ("icon_copper_shield.png", 16, 16, 1),
+    ("icon_wood_helmet.png", 16, 16, 1),
+    ("icon_wood_armor.png", 16, 16, 1),
+    ("icon_copper_armor.png", 16, 16, 1),
+    ("icon_silver_ring.png", 16, 16, 1),
+    ("icon_silver_key.png", 16, 16, 1),
+    ("icon_gold_key.png", 16, 16, 1),
+    ("icon_dust.png", 16, 16, 1),
+    ("icon_survival_token.png", 16, 16, 1),
+    ("icon_bomb.png", 16, 16, 1),
+    ("res_copper_rock.png", 24, 24, 1),
+    ("prop_chest_silver.png", 24, 20, 1),
+    ("prop_chest_gold.png", 24, 20, 1),
+    ("prop_chest_open.png", 24, 20, 1),
+    ("npc_portal_keeper.png", 32, 32, 1),
+    ("mob_pink_slime_sheet.png", 128, 32, 4),
+    ("mob_fira_sheet.png", 128, 32, 4),
+    ("mob_mummy_sheet.png", 128, 32, 4),
+    ("boss_rexy_sheet.png", 256, 64, 4),
 ]
 
 EXPECTED_AUDIO: list[str] = [
@@ -123,11 +149,16 @@ EXPECTED_AUDIO: list[str] = [
     "sfx_craft_fail.wav",
     "sfx_quest_done.wav",
     "sfx_ui_click.wav",
-    # Wave 2 (4 new WAVs -> 15 total)
+    # Wave 2 (4 new WAVs)
     "sfx_smelt_done.wav",
     "sfx_egg_hatch.wav",
     "sfx_turret_shoot.wav",
     "sfx_boss_warning.wav",
+    # v1.0 Authentic PS2 Overhaul (4 new WAVs -> 19 total)
+    "sfx_jump.wav",
+    "sfx_crit.wav",
+    "sfx_chest.wav",
+    "sfx_bomb.wav",
 ]
 
 PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
@@ -139,7 +170,7 @@ def verify_sprites() -> tuple[list[str], list[str], int]:
     warnings: list[str] = []
     passed = 0
 
-    assert len(EXPECTED_SPRITES) == 68, f"Expected 68 sprites in contract, got {len(EXPECTED_SPRITES)}"
+    assert len(EXPECTED_SPRITES) == 93, f"Expected 93 sprites in contract, got {len(EXPECTED_SPRITES)}"
 
     for filename, exp_w, exp_h, frames in EXPECTED_SPRITES:
         path = SPRITES_DIR / filename
@@ -227,7 +258,7 @@ def verify_audio() -> tuple[list[str], list[str], int]:
     warnings: list[str] = []
     passed = 0
 
-    assert len(EXPECTED_AUDIO) == 15, f"Expected 15 audio files in contract, got {len(EXPECTED_AUDIO)}"
+    assert len(EXPECTED_AUDIO) == 19, f"Expected 19 audio files in contract, got {len(EXPECTED_AUDIO)}"
 
     for filename in EXPECTED_AUDIO:
         path = AUDIO_DIR / filename
@@ -392,7 +423,7 @@ def main() -> int:
         print("\nRESULT: FAILED")
         return 1
 
-    print("\nRESULT: ALL ASSET & AUDIO CHECKS PASSED (68 PNGs + 15 WAVs + sfx_preview.html)")
+    print(f"\nRESULT: ALL ASSET & AUDIO CHECKS PASSED ({len(EXPECTED_SPRITES)} PNGs + {len(EXPECTED_AUDIO)} WAVs + sfx_preview.html)")
     return 0
 
 

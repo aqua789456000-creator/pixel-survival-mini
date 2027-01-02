@@ -7,7 +7,10 @@ const BAG_SIZE: int = 24
 const TOTAL_SLOTS: int = 29
 
 var slots: Array[Dictionary] = []
-var armor_slot: Dictionary = {}
+var armor_slot: Dictionary = {} # Shield slot (preserved name for contract/test compatibility)
+var helmet_slot: Dictionary = {}
+var body_slot: Dictionary = {}
+var ring_slot: Dictionary = {}
 var coins: int = 20
 var active_hotbar_index: int = 0
 
@@ -23,7 +26,11 @@ func reset_to_starter() -> void:
 	slots[0] = {"item_id": "wood_axe", "count": 1}
 	slots[1] = {"item_id": "wood_pickaxe", "count": 1}
 	slots[2] = {"item_id": "hp_potion", "count": 2}
+	slots[3] = {"item_id": "plunger", "count": 1}
 	armor_slot = {}
+	helmet_slot = {}
+	body_slot = {}
+	ring_slot = {}
 	coins = 20
 	active_hotbar_index = 0
 	EventBus.inventory_changed.emit()
@@ -164,6 +171,38 @@ func get_active_item_def() -> Dictionary:
 	return DataRegistry.get_item(item_id) if not item_id.is_empty() else {}
 
 
+func _get_equip_slot_type(item_def: Dictionary) -> String:
+	return String(item_def.get("equip_slot", "shield"))
+
+
+func _read_equip_slot(slot_type: String) -> Dictionary:
+	match slot_type:
+		"helmet":
+			return helmet_slot
+		"body":
+			return body_slot
+		"ring":
+			return ring_slot
+		_:
+			return armor_slot
+
+
+func _write_equip_slot(slot_type: String, value: Dictionary) -> void:
+	match slot_type:
+		"helmet":
+			helmet_slot = value
+		"body":
+			body_slot = value
+		"ring":
+			ring_slot = value
+		_:
+			armor_slot = value
+
+
+func get_equip_slot_item_id(slot_type: String) -> String:
+	return String(_read_equip_slot(slot_type).get("item_id", ""))
+
+
 func equip_armor_from_slot(slot_index: int) -> bool:
 	if slot_index < 0 or slot_index >= slots.size():
 		return false
@@ -175,8 +214,9 @@ func equip_armor_from_slot(slot_index: int) -> bool:
 	if String(item_def.get("category", "")) != "armor":
 		return false
 
-	var prev_armor: Dictionary = armor_slot.duplicate(true)
-	armor_slot = {"item_id": item_id, "count": 1}
+	var slot_type: String = _get_equip_slot_type(item_def)
+	var prev_armor: Dictionary = _read_equip_slot(slot_type).duplicate(true)
+	_write_equip_slot(slot_type, {"item_id": item_id, "count": 1})
 	var cur_count: int = int(slot.get("count", 1))
 	if cur_count > 1:
 		slots[slot_index] = {"item_id": item_id, "count": cur_count - 1}
@@ -194,8 +234,9 @@ func equip_armor_from_slot(slot_index: int) -> bool:
 	return true
 
 
-func unequip_armor() -> bool:
-	if armor_slot.is_empty():
+func unequip_armor(slot_type: String = "shield") -> bool:
+	var target: Dictionary = _read_equip_slot(slot_type)
+	if target.is_empty():
 		return false
 	var empty_idx: int = -1
 	for i in range(HOTBAR_SIZE, slots.size()):
@@ -210,8 +251,8 @@ func unequip_armor() -> bool:
 	if empty_idx == -1:
 		return false
 
-	slots[empty_idx] = armor_slot.duplicate(true)
-	armor_slot = {}
+	slots[empty_idx] = target.duplicate(true)
+	_write_equip_slot(slot_type, {})
 	EventBus.inventory_changed.emit()
 	return true
 
@@ -221,10 +262,46 @@ func get_armor_item_id() -> String:
 
 
 func get_total_defense() -> int:
-	var armor_id: String = get_armor_item_id()
-	if armor_id.is_empty():
-		return 0
-	return int(DataRegistry.get_item(armor_id).get("defense", 0))
+	var total: int = 0
+	for slot_type in ["shield", "helmet", "body", "ring"]:
+		var eq_id: String = get_equip_slot_item_id(slot_type)
+		if not eq_id.is_empty():
+			total += int(DataRegistry.get_item(eq_id).get("defense", 0))
+	return total
+
+
+func get_total_attack_bonus() -> int:
+	var total: int = 0
+	for slot_type in ["shield", "helmet", "body", "ring"]:
+		var eq_id: String = get_equip_slot_item_id(slot_type)
+		if not eq_id.is_empty():
+			total += int(DataRegistry.get_item(eq_id).get("attack_bonus", 0))
+	return total
+
+
+func get_max_hp_bonus() -> int:
+	var total: int = 0
+	for slot_type in ["shield", "helmet", "body", "ring"]:
+		var eq_id: String = get_equip_slot_item_id(slot_type)
+		if not eq_id.is_empty():
+			total += int(DataRegistry.get_item(eq_id).get("max_hp_bonus", 0))
+	return total
+
+
+func get_max_stamina_bonus() -> int:
+	var total: int = 0
+	for slot_type in ["shield", "helmet", "body", "ring"]:
+		var eq_id: String = get_equip_slot_item_id(slot_type)
+		if not eq_id.is_empty():
+			total += int(DataRegistry.get_item(eq_id).get("max_stamina_bonus", 0))
+	return total
+
+
+func get_ring_hp_regen_interval() -> float:
+	var ring_id: String = get_equip_slot_item_id("ring")
+	if ring_id.is_empty():
+		return 0.0
+	return float(DataRegistry.get_item(ring_id).get("hp_regen_sec", 0.0))
 
 
 func add_coins(amount: int) -> void:
@@ -291,6 +368,26 @@ func sell_item(item_id: String, amount: int = 1) -> bool:
 	return true
 
 
+func _serialize_equip_dict(d: Dictionary) -> Dictionary:
+	if d.is_empty():
+		return {}
+	return {
+		"item_id": String(d.get("item_id", "")),
+		"count": int(d.get("count", 1))
+	}
+
+
+func _deserialize_equip_dict(raw: Variant) -> Dictionary:
+	if raw is Dictionary and not raw.is_empty():
+		var raw_id: Variant = raw.get("item_id", "")
+		var eq_id: String = raw_id if raw_id is String else ""
+		var eq_cnt: int = int(raw.get("count", 1))
+		var eq_def: Dictionary = DataRegistry.get_item(eq_id)
+		if not eq_id.is_empty() and eq_cnt > 0 and String(eq_def.get("category", "")) == "armor":
+			return {"item_id": eq_id, "count": eq_cnt}
+	return {}
+
+
 func serialize() -> Dictionary:
 	var out_slots: Array = []
 	for i in range(TOTAL_SLOTS):
@@ -301,15 +398,12 @@ func serialize() -> Dictionary:
 			})
 		else:
 			out_slots.append({})
-	var out_armor: Dictionary = {}
-	if not armor_slot.is_empty():
-		out_armor = {
-			"item_id": String(armor_slot.get("item_id", "")),
-			"count": int(armor_slot.get("count", 1))
-		}
 	return {
 		"slots": out_slots,
-		"armor_slot": out_armor,
+		"armor_slot": _serialize_equip_dict(armor_slot),
+		"helmet_slot": _serialize_equip_dict(helmet_slot),
+		"body_slot": _serialize_equip_dict(body_slot),
+		"ring_slot": _serialize_equip_dict(ring_slot),
 		"coins": int(coins),
 		"active_hotbar_index": int(active_hotbar_index)
 	}
@@ -331,15 +425,10 @@ func deserialize(data: Dictionary) -> void:
 		else:
 			slots.append({})
 
-	armor_slot = {}
-	var raw_armor: Variant = data.get("armor_slot", {})
-	if raw_armor is Dictionary and not raw_armor.is_empty():
-		var raw_armor_id: Variant = raw_armor.get("item_id", "")
-		var armor_id: String = raw_armor_id if raw_armor_id is String else ""
-		var armor_count: int = int(raw_armor.get("count", 1))
-		var armor_def: Dictionary = DataRegistry.get_item(armor_id)
-		if not armor_id.is_empty() and armor_count > 0 and String(armor_def.get("category", "")) == "armor":
-			armor_slot = {"item_id": armor_id, "count": armor_count}
+	armor_slot = _deserialize_equip_dict(data.get("armor_slot", {}))
+	helmet_slot = _deserialize_equip_dict(data.get("helmet_slot", {}))
+	body_slot = _deserialize_equip_dict(data.get("body_slot", {}))
+	ring_slot = _deserialize_equip_dict(data.get("ring_slot", {}))
 
 	coins = maxi(0, int(data.get("coins", 20)))
 	active_hotbar_index = clampi(int(data.get("active_hotbar_index", 0)), 0, HOTBAR_SIZE - 1)

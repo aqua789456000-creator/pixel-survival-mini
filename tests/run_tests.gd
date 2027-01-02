@@ -49,6 +49,7 @@ func _run_suite() -> void:
 	await _test_main_scene_and_transitions()
 	await _test_gameplay_and_ui_integration()
 	await _test_wave2_mode_and_combat_behaviors()
+	await _test_v1_authentic_features()
 
 	_finish()
 
@@ -160,18 +161,20 @@ func _bind_autoloads() -> bool:
 
 
 func _test_data_registry() -> void:
-	print("\n[1] DataRegistry Sanity Check (Wave 1 + Wave 2 tables)...")
-	_assert_eq(_data_reg.get_all_items().size(), 31, "DataRegistry loads 31 items")
-	_assert_eq(_data_reg.get_recipes().size(), 15, "DataRegistry loads 15 recipes")
+	print("\n[1] DataRegistry Sanity Check (Wave 1 + Wave 2 + v1.0 Authentic tables)...")
+	_assert_eq(_data_reg.get_all_items().size(), 46, "DataRegistry loads 46 items")
+	_assert_eq(_data_reg.get_recipes().size(), 22, "DataRegistry loads 22 recipes")
 	_assert_eq(_data_reg.get_all_quests().size(), 3, "DataRegistry loads 3 quests")
-	_assert_eq(_data_reg.get_all_monsters().size(), 5, "DataRegistry loads 5 monsters")
-	_assert_eq(_data_reg.get_smelting_recipes().size(), 2, "DataRegistry loads 2 smelting recipes")
+	_assert_eq(_data_reg.get_all_monsters().size(), 9, "DataRegistry loads 9 monsters")
+	_assert_eq(_data_reg.get_smelting_recipes().size(), 3, "DataRegistry loads 3 smelting recipes")
 	_assert_eq(_data_reg.get_all_pets().size(), 2, "DataRegistry loads 2 pets")
 	_assert(_data_reg.get_monster("venom_king_boss").get("is_boss", false) == true, "venom_king_boss is boss")
 	_assert(_data_reg.get_monster("arena_demon_boss").get("is_boss", false) == true, "arena_demon_boss is boss")
+	_assert(_data_reg.get_monster("rexy_boss").get("is_boss", false) == true, "rexy_boss is boss")
 	_assert_eq(String(_data_reg.get_pet_by_egg("slime_egg").get("id", "")), "pet_green_slime", "slime_egg -> pet_green_slime")
 	_assert_eq(String(_data_reg.get_pet_by_egg("venom_egg").get("id", "")), "pet_venom_imp", "venom_egg -> pet_venom_imp")
 	_assert_eq(String(_data_reg.get_resource_node_def("coal_rock").get("required_tool", "")), "pickaxe", "coal_rock requires pickaxe")
+	_assert_eq(String(_data_reg.get_resource_node_def("copper_rock").get("required_tool", "")), "pickaxe", "copper_rock requires pickaxe")
 
 
 func _test_inventory_manager() -> void:
@@ -390,7 +393,7 @@ func _test_crafting_engine() -> void:
 	_assert_eq(trap_res.get("success", false), true, "wood_wall + stone crafts spike_trap")
 	_assert_eq(_inv.count_item("spike_trap"), 2, "spike_trap recipe yields result_count == 2")
 
-	_assert_eq(_craft.get_book_recipes("combo_book_1").size(), 15, "get_book_recipes(combo_book_1) returns all 15 recipes")
+	_assert_eq(_craft.get_book_recipes("combo_book_1").size(), 22, "get_book_recipes(combo_book_1) returns all 22 recipes")
 
 
 func _test_quest_manager() -> void:
@@ -1343,4 +1346,93 @@ func _test_wave2_mode_and_combat_behaviors() -> void:
 
 		main_node.queue_free()
 		await _wait_frames(3)
+
+
+func _test_v1_authentic_features() -> void:
+	print("\n[13] Authentic v1.0 Overhaul Verification (4-Slot Gear, Dust, WorldSelect, Chests, Rexy)...")
+	_reset_all_managers()
+
+	# 1) Starter slot 3 has Plunger with strong knockback; tools have 0 knockback
+	_assert_eq(String(_inv.get_slot(3).get("item_id", "")), "plunger", "Starter hotbar slot 3 is plunger")
+	_assert(float(_data_reg.get_item("plunger").get("knockback", 0.0)) >= 200.0, "Plunger has high authentic knockback (>= 200)")
+	_assert_approx(float(_data_reg.get_item("wood_axe").get("knockback", 99.0)), 0.0, 0.001, "Wood Axe has 0 knockback")
+
+	# 2) 4-Slot Equipment (Helmet, Body Armor, Shield, Ring) stacking + Save/Load round-trip
+	_inv.add_item("wood_helmet", 1)
+	_inv.add_item("copper_armor", 1)
+	_inv.add_item("copper_shield", 1)
+	_inv.add_item("silver_ring", 1)
+	for i in range(29):
+		var iid: String = String(_inv.get_slot(i).get("item_id", ""))
+		if iid in ["wood_helmet", "copper_armor", "copper_shield", "silver_ring"]:
+			_assert(_inv.equip_armor_from_slot(i), "Equipped %s into its dedicated slot" % iid)
+
+	_assert_eq(_inv.get_equip_slot_item_id("helmet"), "wood_helmet", "Helmet slot holds wood_helmet")
+	_assert_eq(_inv.get_equip_slot_item_id("body"), "copper_armor", "Body slot holds copper_armor")
+	_assert_eq(_inv.get_equip_slot_item_id("shield"), "copper_shield", "Shield slot holds copper_shield")
+	_assert_eq(_inv.get_equip_slot_item_id("ring"), "silver_ring", "Ring slot holds silver_ring")
+	_assert(_inv.get_total_defense() >= 10, "4-slot gear stacks total defense (%d >= 10)" % _inv.get_total_defense())
+	_assert(_inv.get_max_hp_bonus() > 0, "4-slot gear adds max HP bonus")
+	_assert(_inv.get_max_stamina_bonus() > 0, "4-slot gear adds max Stamina bonus")
+	_assert(_inv.get_ring_hp_regen_interval() > 0.0, "Silver Ring enables passive HP regen")
+
+	# Save / Load round-trip for 4-slot equipment
+	_assert(_save_mgr.save_game(TEST_SAVE_PATH), "SaveManager saves 4-slot gear cleanly")
+	_inv.reset_to_starter()
+	_assert_eq(_inv.get_equip_slot_item_id("helmet"), "", "Reset clears helmet_slot")
+	_assert(_save_mgr.load_game(TEST_SAVE_PATH), "SaveManager reloads 4-slot gear")
+	_assert_eq(_inv.get_equip_slot_item_id("helmet"), "wood_helmet", "Helmet persists after load")
+	_assert_eq(_inv.get_equip_slot_item_id("body"), "copper_armor", "Body armor persists after load")
+	_assert_eq(_inv.get_equip_slot_item_id("shield"), "copper_shield", "Shield persists after load")
+	_assert_eq(_inv.get_equip_slot_item_id("ring"), "silver_ring", "Ring persists after load")
+
+	# 3) Crafting failure yields Dust x1 (authentic PS2 mechanic)
+	_inv.reset_to_starter()
+	_inv.add_item("iron_ore", 1)
+	_inv.add_item("venom_fang", 1)
+	var fail_rng := RandomNumberGenerator.new()
+	fail_rng.seed = _find_seed_for_roll(0.96, 1.0)
+	var fail_res: Dictionary = _craft.attempt_craft("iron_ore", "venom_fang", false, false, fail_rng)
+	_assert_eq(fail_res.get("success", true), false, "High roll fails venom_blade craft")
+	_assert_eq(_inv.count_item("dust"), 1, "Failed combination craft grants 1 dust")
+
+	# 4) Copper Bar smelting recipe works in unlocked Furnace 0
+	_reset_all_managers()
+	_inv.add_item("copper_ore", 1)
+	_inv.add_item("coal", 1)
+	_assert(_smelt.can_start_smelt("smelt_copper_bar"), "can_start_smelt(smelt_copper_bar) true")
+	_assert(_smelt.start_smelt(0, "smelt_copper_bar"), "start_smelt(0, smelt_copper_bar) succeeds")
+	_smelt.advance_time(4.5)
+	_assert(_smelt.collect_smelt(0), "collect_smelt(0) yields copper_bar")
+	_assert_eq(_inv.count_item("copper_bar"), 1, "Collected copper_bar x1")
+
+	# 5) WorldSelectModal & authentic PixelTown/Grasslands nodes + Rexy Boss
+	var ps_ws := _load_packed_scene("res://scenes/ui/WorldSelectModal.tscn")
+	_assert(ps_ws != null, "WorldSelectModal.tscn loads cleanly")
+	if ps_ws != null:
+		var ws: Control = ps_ws.instantiate()
+		root.add_child(ws)
+		await _wait_frames(2)
+		ws.open_modal()
+		_assert(ws.is_open(), "WorldSelectModal opens cleanly")
+		_event_bus.set_active_portal_map("darklands")
+		_assert_eq(_event_bus.active_portal_map, "darklands", "EventBus switches active_portal_map to darklands")
+		_event_bus.set_active_portal_map("grasslands")
+		ws.close_modal()
+		_assert(not ws.is_open(), "WorldSelectModal closes cleanly")
+		ws.queue_free()
+		await _wait_frames(2)
+
+	var ps_boss := _load_packed_scene("res://scenes/entities/BossVenomKing.tscn")
+	if ps_boss != null:
+		var rexy: Node2D = ps_boss.instantiate()
+		root.add_child(rexy)
+		rexy.setup_monster("rexy_boss")
+		await _wait_frames(2)
+		var hp0: int = int(rexy.get("current_hp"))
+		rexy.take_hit_detailed(18, 1.0, 215.0, true, 0, 0.0)
+		_assert(int(rexy.get("current_hp")) == hp0 - 18, "Rexy Boss takes detailed crit hit cleanly")
+		rexy.queue_free()
+		await _wait_frames(2)
+
 

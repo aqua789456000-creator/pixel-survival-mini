@@ -59,20 +59,49 @@ func hit_by_tool(tool_type: String, power: int, hit_from_x: float = 0.0) -> void
 
 	var dmg: int = maxi(1, power)
 	current_hp = maxi(0, current_hp - dmg)
-	_shake_timer = 0.18
-	_flash_timer = 0.10
+	_shake_timer = 0.22
+	_flash_timer = 0.12
+	if _sprite != null:
+		_sprite.scale = Vector2(1.22, 0.84)
 
 	var sfx_id: String = String(_def.get("sfx", "sfx_chop"))
 	AudioManager.play_sfx(sfx_id)
+	var spark_a: Color = Color("#b86f50")
+	var spark_b: Color = Color("#63c74d")
+	if resource_type in ["rock", "copper_rock", "coal_rock", "iron_rock"]:
+		spark_a = Color("#feae34") if resource_type == "copper_rock" else Color("#c0cbdc")
+		spark_b = Color("#fee761")
+	elif resource_type == "poison_tree":
+		spark_a = Color("#b55088")
+		spark_b = Color("#63c74d")
+	EntityVFX.spawn_hit_sparks(
+		get_parent(),
+		global_position + Vector2(0.0, -_sprite_height * 0.48),
+		spark_a,
+		spark_b,
+		8,
+		_shake_dir,
+		88.0
+	)
 	EntityVFX.spawn_floating_text(
 		get_parent(),
 		global_position + Vector2(0.0, -_sprite_height - 4.0),
 		"-%d" % dmg,
-		Color(1.0, 0.92, 0.62)
+		Color(1.0, 0.92, 0.56)
 	)
 	queue_redraw()
 
 	if current_hp <= 0:
+		EntityVFX.spawn_hit_sparks(
+			get_parent(),
+			global_position + Vector2(0.0, -_sprite_height * 0.5),
+			spark_a,
+			spark_b,
+			14,
+			0.0,
+			115.0
+		)
+		EventBus.camera_shake_requested.emit(2.6, 0.10)
 		_on_depleted()
 
 
@@ -126,6 +155,11 @@ func _apply_resource_def() -> void:
 			sprite_h = 24
 			fallback_color = Color(0.50, 0.52, 0.56, 1.0)
 			col_size = Vector2(22.0, 22.0)
+		"copper_rock":
+			sprite_w = 24
+			sprite_h = 24
+			fallback_color = Color(0.75, 0.44, 0.24, 1.0)
+			col_size = Vector2(22.0, 22.0)
 		"coal_rock":
 			sprite_w = 24
 			sprite_h = 24
@@ -151,6 +185,7 @@ func _apply_resource_def() -> void:
 			tex = EntityVFX.make_fallback_texture(sprite_w, sprite_h, fallback_color)
 		_sprite.texture = tex
 		_sprite.position = Vector2(0.0, -float(sprite_h) * 0.5)
+		_sprite.scale = Vector2.ONE
 		_sprite.visible = true
 		_sprite.modulate = Color.WHITE
 
@@ -210,12 +245,14 @@ func _process(delta: float) -> void:
 	if _shake_timer > 0.0:
 		_shake_timer = maxf(0.0, _shake_timer - delta)
 		if _sprite != null:
-			_sprite.position.x = sin(_shake_timer * 60.0) * 2.5 * _shake_dir if _shake_timer > 0.0 else 0.0
+			_sprite.position.x = sin(_shake_timer * 68.0) * 3.2 * _shake_dir if _shake_timer > 0.0 else 0.0
+	if _sprite != null and _sprite.scale != Vector2.ONE:
+		_sprite.scale = _sprite.scale.lerp(Vector2.ONE, minf(1.0, delta * 18.0))
 
 	if _flash_timer > 0.0:
 		_flash_timer = maxf(0.0, _flash_timer - delta)
 		if _sprite != null:
-			_sprite.modulate = Color(1.9, 1.9, 1.9, 1.0) if _flash_timer > 0.0 else Color.WHITE
+			_sprite.modulate = Color(2.2, 2.2, 2.2, 1.0) if _flash_timer > 0.0 else Color.WHITE
 
 
 func _respawn_node() -> void:

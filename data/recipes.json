@@ -133,5 +133,68 @@
     "result_count": 1,
     "base_rate": 0.85,
     "book_id": "combo_book_1"
+  },
+  {
+    "id": "rec_copper_pickaxe",
+    "item_a": "wood_pickaxe",
+    "item_b": "copper_bar",
+    "result_id": "copper_pickaxe",
+    "result_count": 1,
+    "base_rate": 0.85,
+    "book_id": "combo_book_1"
+  },
+  {
+    "id": "rec_gradius",
+    "item_a": "wood_sword",
+    "item_b": "copper_bar",
+    "result_id": "gradius",
+    "result_count": 1,
+    "base_rate": 0.75,
+    "book_id": "combo_book_1"
+  },
+  {
+    "id": "rec_copper_shield",
+    "item_a": "wood_shield",
+    "item_b": "copper_bar",
+    "result_id": "copper_shield",
+    "result_count": 1,
+    "base_rate": 0.8,
+    "book_id": "combo_book_1"
+  },
+  {
+    "id": "rec_wood_helmet",
+    "item_a": "wood",
+    "item_b": "bone",
+    "result_id": "wood_helmet",
+    "result_count": 1,
+    "base_rate": 0.75,
+    "book_id": "combo_book_1"
+  },
+  {
+    "id": "rec_wood_armor",
+    "item_a": "wood_wall",
+    "item_b": "wood",
+    "result_id": "wood_armor",
+    "result_count": 1,
+    "base_rate": 0.75,
+    "book_id": "combo_book_1"
+  },
+  {
+    "id": "rec_copper_armor",
+    "item_a": "wood_armor",
+    "item_b": "copper_bar",
+    "result_id": "copper_armor",
+    "result_count": 1,
+    "base_rate": 0.75,
+    "book_id": "combo_book_1"
+  },
+  {
+    "id": "rec_silver_ring",
+    "item_a": "copper_bar",
+    "item_b": "iron_bar",
+    "result_id": "silver_ring",
+    "result_count": 1,
+    "base_rate": 0.6,
+    "book_id": "combo_book_1"
   }
 ]

@@ -1,5 +1,18 @@
 [
   {
+    "id": "smelt_copper_bar",
+    "name": "冶炼铜锭",
+    "main_item": "copper_ore",
+    "main_count": 1,
+    "fuel_item": "coal",
+    "fuel_count": 1,
+    "extra_item": "",
+    "extra_count": 0,
+    "result_id": "copper_bar",
+    "result_count": 1,
+    "duration_sec": 4.0
+  },
+  {
     "id": "smelt_iron_bar",
     "name": "冶炼铁锭",
     "main_item": "iron_ore",

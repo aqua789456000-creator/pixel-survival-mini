@@ -3,16 +3,17 @@
     "quest_wood_wall": {
       "id": "quest_wood_wall",
       "npc_id": "npc_guide",
-      "npc_name": "生存导师",
+      "npc_name": "布鲁图斯 (生存导师)",
       "title": "生存第一课：木墙",
-      "intro_text": "英雄，欢迎来到像素镇！先去左侧【草原】用木斧砍树、木镐挖石，按 I 打开混合台把【木头 + 石头】合出 1 个【木墙】交给我吧！",
-      "active_text": "还没合出【木墙】吗？去草原采集 1 个木头和 1 个石头，在混合台放进槽 I 和槽 II 即可（基础成功率 85%）。",
-      "completed_text": "干得漂亮！【木头+木头】能合出木剑，【木剑+石头】能升级成石剑。去找旁边的米菲看看吧！",
+      "intro_text": "英雄，欢迎来到像素镇！去找【传送门守卫】开启【草原】大门，砍树挖石后点右上角【背包→混合台】，把【木头 + 石头】合出 1 个【木墙】交给我！",
+      "active_text": "还没合出【木墙】吗？用木斧砍树、木镐挖石，手持【马桶塞子】按 A 可以无伤击退史莱姆！",
+      "completed_text": "太棒了！给你 2 瓶小红药和 1 把【银钥匙】——按 B 用耐力连跳上镇子左上高台就能开【银宝箱】！下一步去找米菲吧！",
       "require_item": "wood_wall",
       "require_count": 1,
       "reward_coins": 50,
       "reward_items": [
-        {"item_id": "hp_potion", "count": 2}
+        {"item_id": "hp_potion", "count": 2},
+        {"item_id": "silver_key", "count": 1}
       ]
     },
     "quest_slime_jelly": {
@@ -20,14 +21,15 @@
       "npc_id": "npc_miffie",
       "npc_name": "米菲 Miffie",
       "title": "米菲的果冻收集",
-      "intro_text": "嗨！草原上的绿史莱姆会掉落【史莱姆果冻】，帮我收集 10 个果冻，我就把祖传的【合成秘籍 I】送给你！",
-      "active_text": "还需要凑够 10 个【史莱姆果冻】哦！合一把木剑或石剑刷史莱姆会快很多~",
-      "completed_text": "太感谢啦！这本【合成秘籍 I】归你了——按秘籍合成能直接 +50% 成功率，快去给熔炉守门人做蝴蝶脆饼吧！",
+      "intro_text": "嗨！草原上的史莱姆会掉落【史莱姆果冻】和【短剑】，帮我收集 10 个果冻，我就把祖传的【合成秘籍 I】送给你！",
+      "active_text": "还需要凑够 10 个【史莱姆果冻】哦！草原刷完怪可以直接点右上角【💣回城】立刻回家！",
+      "completed_text": "太感谢啦！这本【合成秘籍 I】归你了——按秘籍合成直接 +50% 成功率！再跳到右上高台给熔炉守门人做蝴蝶脆饼吧！",
       "require_item": "jelly",
       "require_count": 10,
       "reward_coins": 100,
       "reward_items": [
-        {"item_id": "combo_book_1", "count": 1}
+        {"item_id": "combo_book_1", "count": 1},
+        {"item_id": "silver_key", "count": 1}
       ]
     },
     "quest_pretzel": {
@@ -35,22 +37,23 @@
       "npc_id": "npc_gatekeeper",
       "npc_name": "熔炉守门人",
       "title": "守门人的蝴蝶脆饼",
-      "intro_text": "咕噜噜……好饿！先用【甲虫壳 + 草药】合出蜜虫，再用【蜜虫 + 草药】烤 1 个【蝴蝶脆饼】给我，我就为你全开全部 3 座高速冶炼熔炉！",
-      "active_text": "蝴蝶脆饼配方：【甲虫壳 + 草药 → 蜜虫】，再用【蜜虫 + 草药 → 蝴蝶脆饼】（配合米菲的合成秘籍 I 可达 100% 成功率！）。",
-      "completed_text": "太香啦！全部 3 座熔炉已为你全开！快拿铁矿石和煤炭冶炼铁锭、打造自动弩塔和烈焰巨剑吧！",
+      "intro_text": "咕噜噜……好饿！先用【甲虫壳 + 草药】合出蜜虫，再用【蜜虫 + 草药】烤 1 个【蝴蝶脆饼】给我，我就为你全开身后的全部 3 座高速熔炉！",
+      "active_text": "蝴蝶脆饼配方：【甲虫壳 + 草药 → 蜜虫】，再用【蜜虫 + 草药 → 蝴蝶脆饼】（配合米菲的合成秘籍 I 100% 成功！）。",
+      "completed_text": "太香啦！全部 3 座熔炉为你全开！快拿铜矿、铁矿和煤炭冶炼金属锭、打造铜甲/铁盾/自动弩塔和烈焰巨剑吧！",
       "require_item": "pretzel",
       "require_count": 1,
       "reward_coins": 80,
       "reward_items": [
         {"item_id": "coal", "count": 5},
+        {"item_id": "copper_ore", "count": 3},
         {"item_id": "iron_ore", "count": 2}
       ]
     }
   },
   "shop": {
     "npc_id": "npc_merchant",
-    "npc_name": "杂货商人",
-    "greeting": "新到货了煤炭、木刺陷阱和史莱姆蛋！去竞技场或夜晚生存前记得备足物资！",
-    "stock": ["hp_potion", "combo_scroll", "coal", "spike_trap", "slime_egg", "wood", "stone"]
+    "npc_name": "红帽锻造商人",
+    "greeting": "欢迎光临！这里能买卖材料、购买银/金钥匙与宠物蛋，多余的灰尘也能卖给我哦！",
+    "stock": ["hp_potion", "combo_scroll", "silver_key", "gold_key", "coal", "spike_trap", "slime_egg", "plunger", "wood", "stone"]
   }
 }

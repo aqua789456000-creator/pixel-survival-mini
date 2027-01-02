@@ -44,6 +44,7 @@ var _cast_telegraph_timer: float = 0.0
 var _leaps_until_heavy: int = 2
 var _anim_timer: float = 0.0
 var _hurt_flash_timer: float = 0.0
+var _recoil_scale: Vector2 = Vector2.ONE
 var _wall_attack_cooldown: float = 0.0
 var _poison_dps: int = 0
 var _poison_timer: float = 0.0
@@ -82,23 +83,45 @@ func take_hit(
 	poison_dps: int = 0,
 	poison_duration: float = 0.0
 ) -> void:
+	take_hit_detailed(damage, knockback_dir, 140.0, false, poison_dps, poison_duration)
+
+
+func take_hit_detailed(
+	damage: int,
+	knockback_dir: float,
+	knockback_strength: float = 140.0,
+	is_crit: bool = false,
+	poison_dps: int = 0,
+	poison_duration: float = 0.0
+) -> void:
 	if _is_dead:
 		return
 	var dmg: int = maxi(1, damage)
 	current_hp = maxi(0, current_hp - dmg)
-	_hurt_flash_timer = 0.14
+	_hurt_flash_timer = 0.16 if is_crit else 0.13
+	_recoil_scale = Vector2(1.22, 0.80) if is_crit else Vector2(1.14, 0.88)
 	_ensure_bar_visible()
 
-	if absf(knockback_dir) > 0.01 and _state == DemonState.CHASE:
-		velocity.x += signf(knockback_dir) * 38.0
+	if absf(knockback_dir) > 0.01 and _state == DemonState.CHASE and knockback_strength > 10.0:
+		velocity.x += signf(knockback_dir) * clampf(knockback_strength * 0.22, 16.0, 52.0)
 
-	AudioManager.play_sfx("sfx_hit_mob", 0.78)
-	var text_col: Color = Color(0.82, 0.45, 1.0) if (poison_dps > 0 and poison_duration > 0.0) else Color.WHITE
+	AudioManager.play_sfx("sfx_crit" if is_crit else "sfx_hit_mob", 0.84 if is_crit else 0.74)
+	EntityVFX.spawn_hit_sparks(
+		get_parent(),
+		global_position + Vector2(0.0, -32.0),
+		Color(1.0, 0.88, 0.25) if is_crit else Color(1.0, 0.45, 0.18),
+		Color.WHITE,
+		11 if is_crit else 7,
+		knockback_dir,
+		125.0 if is_crit else 92.0
+	)
+	var text_col: Color = Color(1.0, 0.90, 0.22) if is_crit else (Color(0.82, 0.45, 1.0) if (poison_dps > 0 and poison_duration > 0.0) else Color.WHITE)
 	EntityVFX.spawn_floating_text(
 		get_parent(),
-		global_position + Vector2(0.0, -60.0),
-		"-%d" % dmg,
-		text_col
+		global_position + Vector2(0.0, -62.0),
+		("CRIT -%d!" % dmg) if is_crit else ("-%d" % dmg),
+		text_col,
+		is_crit
 	)
 
 	if poison_dps > 0 and poison_duration > 0.0:
@@ -298,13 +321,24 @@ func _fire_three_way_fireballs(player: Node2D) -> void:
 func _trigger_flame_landing(player: Node2D, is_heavy: bool) -> void:
 	_state = DemonState.CHASE
 	velocity.x *= 0.35
+	_recoil_scale = Vector2(1.30, 0.72) if is_heavy else Vector2(1.18, 0.84)
 	var radius: float = HEAVY_SHOCKWAVE_RADIUS if is_heavy else LEAP_SHOCKWAVE_RADIUS
 	AudioManager.play_sfx("sfx_hit_mob", 0.52 if is_heavy else 0.66)
+	EventBus.camera_shake_requested.emit(6.4 if is_heavy else 3.8, 0.25 if is_heavy else 0.16)
 	EntityVFX.spawn_shockwave(
 		get_parent(),
 		global_position,
 		Color(1.0, 0.42, 0.14, 0.96),
 		radius
+	)
+	EntityVFX.spawn_hit_sparks(
+		get_parent(),
+		global_position + Vector2(0.0, -6.0),
+		Color(1.0, 0.48, 0.14),
+		Color(1.0, 0.92, 0.45),
+		12 if is_heavy else 7,
+		0.0,
+		118.0
 	)
 
 	if player != null and player.has_method("take_damage"):
@@ -381,18 +415,22 @@ func _update_visuals(delta: float) -> void:
 	if _sprite == null:
 		return
 	_sprite.flip_h = (_facing_dir < 0.0)
+	_recoil_scale = _recoil_scale.lerp(Vector2.ONE, clampf(delta * 14.0, 0.0, 1.0))
 
+	var base_scale := Vector2.ONE
 	match _state:
 		DemonState.CAST_FIREBALL:
 			_sprite.frame = 3
-			_sprite.scale = Vector2(1.12, 0.94)
+			base_scale = Vector2(1.12, 0.94)
 		DemonState.AIR_LEAP, DemonState.AIR_HEAVY_SLAM:
 			_sprite.frame = 2 if velocity.y < 0.0 else 3
-			_sprite.scale = Vector2(0.92, 1.12)
+			base_scale = Vector2(0.92, 1.12)
 		DemonState.CHASE:
-			_sprite.scale = Vector2.ONE
+			base_scale = Vector2.ONE
 			_anim_timer += delta * 4.5
 			_sprite.frame = int(_anim_timer) % 2
+
+	_sprite.scale = Vector2(base_scale.x * _recoil_scale.x, base_scale.y * _recoil_scale.y)
 
 	if _hurt_flash_timer > 0.0:
 		_hurt_flash_timer = maxf(0.0, _hurt_flash_timer - delta)
@@ -419,6 +457,16 @@ func _die() -> void:
 
 	EventBus.boss_hp_changed.emit(boss_name, 0, max_hp, false)
 	AudioManager.play_sfx("sfx_quest_done")
+	EventBus.camera_shake_requested.emit(7.5, 0.32)
+	EntityVFX.spawn_hit_sparks(
+		get_parent(),
+		global_position + Vector2(0.0, -32.0),
+		Color(1.0, 0.55, 0.16),
+		Color(1.0, 0.94, 0.45),
+		20,
+		0.0,
+		150.0
+	)
 
 	if coin_drop > 0:
 		InventoryManager.add_coins(coin_drop)
@@ -442,7 +490,7 @@ func _die() -> void:
 					_spawn_single_loot(parent_node, drop_item_id, qty)
 
 	EventBus.monster_killed.emit(monster_id, global_position)
-	EventBus.toast_requested.emit("称霸竞技场！烈焰魔王已被击败！")
+	EventBus.toast_requested.emit("★ 称霸竞技场！%s 已被击败！" % boss_name)
 	queue_free()
 
 

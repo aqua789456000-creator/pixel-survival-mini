@@ -1,5 +1,5 @@
 extends Control
-## Pause, Save, Load, Return to Town, and Reset New Game menu for 480x270 viewport.
+## Pause, Save, Load, Return to Town, and Reset New Game menu for 1280x720+ HD viewport.
 
 const PixelTheme = preload("res://scripts/ui/PixelTheme.gd")
 
@@ -19,63 +19,67 @@ func _ready() -> void:
 func _build_ui() -> void:
 	var dim := ColorRect.new()
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.0, 0.0, 0.0, 0.60)
+	dim.color = Color(0.0, 0.0, 0.0, 0.64)
 	add_child(dim)
 
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(center)
+
 	var frame := PanelContainer.new()
-	frame.position = Vector2(142.0, 38.0)
-	frame.custom_minimum_size = Vector2(196.0, 194.0)
-	frame.add_theme_stylebox_override("panel", PixelTheme.make_panel_style(PixelTheme.COL_BG_DARK, PixelTheme.COL_GOLD, 2, 10, 8))
-	add_child(frame)
+	frame.custom_minimum_size = Vector2(460.0, 456.0)
+	frame.add_theme_stylebox_override("panel", PixelTheme.make_panel_style(PixelTheme.COL_BG_DARK, PixelTheme.COL_GOLD, 3, 24, 20))
+	center.add_child(frame)
 
 	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 6)
+	vbox.add_theme_constant_override("separation", 14)
+	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
 	frame.add_child(vbox)
 
 	var title := Label.new()
 	title.text = "★ 暂停与存档菜单 ★"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	PixelTheme.style_label(title, 10, PixelTheme.COL_GOLD)
+	PixelTheme.style_label(title, 24, PixelTheme.COL_GOLD, 3)
 	vbox.add_child(title)
 
 	_status_label = Label.new()
 	_status_label.text = ""
 	_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	PixelTheme.style_label(_status_label, 8, PixelTheme.COL_TEXT_MUTED)
+	PixelTheme.style_label(_status_label, 17, PixelTheme.COL_TEXT_MUTED, 2)
 	vbox.add_child(_status_label)
 
 	var btn_resume := Button.new()
 	btn_resume.text = "继续游戏"
-	btn_resume.custom_minimum_size = Vector2(172.0, 22.0)
-	PixelTheme.style_button(btn_resume, PixelTheme.COL_SUCCESS, 9)
+	btn_resume.custom_minimum_size = Vector2(390.0, 52.0)
+	PixelTheme.style_button(btn_resume, PixelTheme.COL_SUCCESS, 20, Color("#245939"))
 	btn_resume.pressed.connect(_on_resume_pressed)
 	vbox.add_child(btn_resume)
 
 	var btn_save := Button.new()
 	btn_save.text = "保存进度"
-	btn_save.custom_minimum_size = Vector2(172.0, 22.0)
-	PixelTheme.style_button(btn_save, PixelTheme.COL_GOLD, 9)
+	btn_save.custom_minimum_size = Vector2(390.0, 52.0)
+	PixelTheme.style_button(btn_save, PixelTheme.COL_GOLD, 20)
 	btn_save.pressed.connect(_on_save_pressed)
 	vbox.add_child(btn_save)
 
 	_btn_load = Button.new()
 	_btn_load.text = "读取存档"
-	_btn_load.custom_minimum_size = Vector2(172.0, 22.0)
-	PixelTheme.style_button(_btn_load, PixelTheme.COL_BORDER_LIGHT, 9)
+	_btn_load.custom_minimum_size = Vector2(390.0, 52.0)
+	PixelTheme.style_button(_btn_load, PixelTheme.COL_BORDER_LIGHT, 20)
 	_btn_load.pressed.connect(_on_load_pressed)
 	vbox.add_child(_btn_load)
 
 	var btn_town := Button.new()
 	btn_town.text = "立即回像素镇"
-	btn_town.custom_minimum_size = Vector2(172.0, 22.0)
-	PixelTheme.style_button(btn_town, Color("#41a6f6"), 9)
+	btn_town.custom_minimum_size = Vector2(390.0, 52.0)
+	PixelTheme.style_button(btn_town, PixelTheme.COL_CYAN, 20, Color("#224963"))
 	btn_town.pressed.connect(_on_return_town_pressed)
 	vbox.add_child(btn_town)
 
 	var btn_reset := Button.new()
 	btn_reset.text = "重置新档"
-	btn_reset.custom_minimum_size = Vector2(172.0, 22.0)
-	PixelTheme.style_button(btn_reset, PixelTheme.COL_DANGER, 9, Color("#572432"))
+	btn_reset.custom_minimum_size = Vector2(390.0, 52.0)
+	PixelTheme.style_button(btn_reset, PixelTheme.COL_DANGER, 20, Color("#572432"))
 	btn_reset.pressed.connect(_on_reset_pressed)
 	vbox.add_child(btn_reset)
 
@@ -105,7 +109,7 @@ func _refresh_state() -> void:
 		_btn_load.disabled = not has_file
 	if is_instance_valid(_status_label):
 		var map_nm: String = PixelTheme.get_map_display_name(SaveManager.current_map)
-		_status_label.text = "当前：%s | %s" % [map_nm, "已有存档" if has_file else "暂无存档"]
+		_status_label.text = "当前：%s  |  %s" % [map_nm, "已有存档" if has_file else "暂无存档"]
 
 
 func _sync_player_hp_before_save() -> void:

@@ -114,6 +114,7 @@ func attempt_craft(item_a: String, item_b: String, use_scroll: bool = false, use
 		InventoryManager.add_item(result_id, result_count)
 		AudioManager.play_sfx("sfx_craft_ok")
 	else:
+		InventoryManager.add_item("dust", 1)
 		AudioManager.play_sfx("sfx_craft_fail")
 
 	EventBus.craft_attempted.emit(success, result_id, final_rate)

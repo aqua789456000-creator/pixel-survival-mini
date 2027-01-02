@@ -104,7 +104,99 @@
     "drops": [
       {"item_id": "fire_gem", "chance": 1.0, "min": 1, "max": 1},
       {"item_id": "venom_egg", "chance": 1.0, "min": 1, "max": 1},
-      {"item_id": "iron_bar", "chance": 1.0, "min": 2, "max": 3}
+      {"item_id": "iron_bar", "chance": 1.0, "min": 2, "max": 3},
+      {"item_id": "gold_key", "chance": 0.75, "min": 1, "max": 1}
+    ]
+  },
+  "pink_slime": {
+    "id": "pink_slime",
+    "name": "粉红史莱姆",
+    "is_boss": false,
+    "max_hp": 16,
+    "damage": 5,
+    "move_speed": 50.0,
+    "jump_velocity": -170.0,
+    "jump_interval": 1.2,
+    "ai_type": "slime_hop",
+    "poison_duration": 0.0,
+    "sprite_sheet": "res://assets/sprites/mob_pink_slime_sheet.png",
+    "frame_width": 32,
+    "frame_height": 32,
+    "coin_drop": 5,
+    "drops": [
+      {"item_id": "jelly", "chance": 0.72, "min": 1, "max": 2},
+      {"item_id": "bone", "chance": 0.48, "min": 1, "max": 1},
+      {"item_id": "beetle_shell", "chance": 0.30, "min": 1, "max": 1},
+      {"item_id": "gradius", "chance": 0.10, "min": 1, "max": 1},
+      {"item_id": "slime_egg", "chance": 0.14, "min": 1, "max": 1}
+    ]
+  },
+  "fira": {
+    "id": "fira",
+    "name": "小火灵 Fira",
+    "is_boss": false,
+    "max_hp": 22,
+    "damage": 7,
+    "move_speed": 64.0,
+    "jump_velocity": -120.0,
+    "jump_interval": 1.0,
+    "ai_type": "flying_chase",
+    "poison_duration": 0.0,
+    "sprite_sheet": "res://assets/sprites/mob_fira_sheet.png",
+    "frame_width": 32,
+    "frame_height": 32,
+    "coin_drop": 8,
+    "drops": [
+      {"item_id": "coal", "chance": 0.60, "min": 1, "max": 2},
+      {"item_id": "herb", "chance": 0.45, "min": 1, "max": 1},
+      {"item_id": "wood_armor", "chance": 0.12, "min": 1, "max": 1},
+      {"item_id": "wood_helmet", "chance": 0.12, "min": 1, "max": 1}
+    ]
+  },
+  "mummy": {
+    "id": "mummy",
+    "name": "木乃伊 Mummy",
+    "is_boss": false,
+    "max_hp": 42,
+    "damage": 11,
+    "move_speed": 72.0,
+    "jump_velocity": -135.0,
+    "jump_interval": 1.7,
+    "ai_type": "patrol_charge",
+    "poison_duration": 0.0,
+    "sprite_sheet": "res://assets/sprites/mob_mummy_sheet.png",
+    "frame_width": 32,
+    "frame_height": 32,
+    "coin_drop": 11,
+    "drops": [
+      {"item_id": "bone", "chance": 0.80, "min": 1, "max": 2},
+      {"item_id": "copper_ore", "chance": 0.40, "min": 1, "max": 2},
+      {"item_id": "wood_helmet", "chance": 0.14, "min": 1, "max": 1},
+      {"item_id": "silver_key", "chance": 0.18, "min": 1, "max": 1}
+    ]
+  },
+  "rexy_boss": {
+    "id": "rexy_boss",
+    "name": "草原霸王龙 Rexy",
+    "is_boss": true,
+    "max_hp": 180,
+    "damage": 16,
+    "move_speed": 84.0,
+    "jump_velocity": -240.0,
+    "jump_interval": 1.9,
+    "summon_interval": 10.0,
+    "summon_monster_id": "pink_slime",
+    "ai_type": "boss_slam_summon",
+    "poison_duration": 0.0,
+    "sprite_sheet": "res://assets/sprites/boss_rexy_sheet.png",
+    "frame_width": 64,
+    "frame_height": 64,
+    "coin_drop": 90,
+    "drops": [
+      {"item_id": "silver_key", "chance": 1.0, "min": 1, "max": 2},
+      {"item_id": "gradius", "chance": 0.75, "min": 1, "max": 1},
+      {"item_id": "combo_scroll", "chance": 0.85, "min": 1, "max": 2},
+      {"item_id": "slime_egg", "chance": 0.65, "min": 1, "max": 1}
     ]
   }
 }

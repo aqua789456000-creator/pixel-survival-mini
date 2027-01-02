@@ -19,7 +19,11 @@ const PITCH_RANGES: Dictionary = {
 	"sfx_smelt_done": Vector2(1.00, 1.00),
 	"sfx_egg_hatch": Vector2(1.00, 1.00),
 	"sfx_turret_shoot": Vector2(0.94, 1.06),
-	"sfx_boss_warning": Vector2(1.00, 1.00)
+	"sfx_boss_warning": Vector2(1.00, 1.00),
+	"sfx_jump": Vector2(0.94, 1.10),
+	"sfx_crit": Vector2(0.96, 1.06),
+	"sfx_chest": Vector2(1.00, 1.00),
+	"sfx_bomb": Vector2(0.95, 1.05)
 }
 
 var _players: Array[AudioStreamPlayer] = []

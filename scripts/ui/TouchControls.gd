@@ -1,33 +1,26 @@
 extends Control
-## Multi-touch On-Screen Virtual Gamepad for 480x270 viewport (Android APK & Touchscreens).
-## Supports simultaneous two-thumb multi-touch (e.g. left thumb sliding ◀/▶ while right thumb jumps ▲ and holds ★ 攻/用),
-## one-tap ▼ platform drop, context-lit [E]交互 prompt, and automatic suppression when UI modals open.
+## Authentic Pixel Survival Game 2 Multi-Touch Virtual Gamepad for 1280x720+ HD & Wide Phones:
+## - Bottom-Left: Ergonomic ◀ / ▼ (one-tap platform drop) / ▶ with smooth thumb sliding
+## - Bottom-Right: Iconic large green B (Stamina Multi-Jump with live stamina pips) + huge A (Attack / Tool / Auto-Context Interact)
+## - Automatically anchors to bottom-left / bottom-right on any screen aspect ratio (16:9, 19.5:9, 20:9)
 
 const PixelTheme = preload("res://scripts/ui/PixelTheme.gd")
 
-const RECT_LEFT := Rect2(6.0, 224.0, 34.0, 38.0)
-const RECT_DOWN := Rect2(43.0, 230.0, 25.0, 32.0)
-const RECT_RIGHT := Rect2(71.0, 224.0, 34.0, 38.0)
-
-const RECT_INTERACT := Rect2(374.0, 188.0, 46.0, 28.0)
-const RECT_JUMP := Rect2(424.0, 186.0, 50.0, 32.0)
-const RECT_ATTACK := Rect2(382.0, 224.0, 92.0, 38.0)
-
 var user_enabled: bool = false
 var _interact_available: bool = false
-var _interact_label_text: String = "[E]交互"
+var _interact_short_text: String = ""
+var _stamina_cur: float = 5.0
+var _stamina_max: int = 5
 
-# Active touch points: finger_index (int, -99 for mouse) -> Vector2 in 480x270 viewport coordinates
+# Active pointers: finger_index (-99 for mouse) -> local Vector2
 var _pointers: Dictionary = {}
 
-# Current virtual pressed state so we ONLY emit action_press/release on transitions (never clobbering keyboard)
 var _v_pressed: Dictionary = {
 	"move_left": false,
 	"move_down": false,
 	"move_right": false,
 	"jump": false,
-	"attack": false,
-	"interact": false
+	"attack": false
 }
 
 
@@ -39,11 +32,18 @@ func _ready() -> void:
 		or OS.get_name() == "Android"
 		or DisplayServer.is_touchscreen_available()
 	)
+	EventBus.active_interact_prompt_changed.connect(_on_interact_prompt_changed)
+	EventBus.player_stamina_changed.connect(_on_stamina_changed)
+	resized.connect(queue_redraw)
 	queue_redraw()
 
 
 func _exit_tree() -> void:
 	_release_all_virtual_actions()
+	if EventBus.active_interact_prompt_changed.is_connected(_on_interact_prompt_changed):
+		EventBus.active_interact_prompt_changed.disconnect(_on_interact_prompt_changed)
+	if EventBus.player_stamina_changed.is_connected(_on_stamina_changed):
+		EventBus.player_stamina_changed.disconnect(_on_stamina_changed)
 
 
 func set_touch_enabled(enabled: bool) -> void:
@@ -63,6 +63,42 @@ func is_touch_enabled() -> bool:
 	return user_enabled
 
 
+func _on_interact_prompt_changed(is_avail: bool, short_label: String) -> void:
+	if is_avail != _interact_available or short_label != _interact_short_text:
+		_interact_available = is_avail
+		_interact_short_text = short_label
+		queue_redraw()
+
+
+func _on_stamina_changed(cur: float, mx: int) -> void:
+	_stamina_cur = cur
+	_stamina_max = maxi(1, mx)
+	if user_enabled:
+		queue_redraw()
+
+
+func _get_button_rects() -> Dictionary:
+	var sz: Vector2 = size
+	if sz.x < 100.0 or sz.y < 100.0:
+		sz = Vector2(1280.0, 720.0)
+	var bottom_y: float = sz.y - 22.0
+
+	var rect_left := Rect2(20.0, bottom_y - 96.0, 96.0, 96.0)
+	var rect_down := Rect2(124.0, bottom_y - 80.0, 72.0, 80.0)
+	var rect_right := Rect2(204.0, bottom_y - 96.0, 96.0, 96.0)
+
+	var rect_a := Rect2(sz.x - 144.0, bottom_y - 122.0, 124.0, 122.0)
+	var rect_b := Rect2(sz.x - 260.0, bottom_y - 102.0, 102.0, 102.0)
+
+	return {
+		"left": rect_left,
+		"down": rect_down,
+		"right": rect_right,
+		"b": rect_b,
+		"a": rect_a
+	}
+
+
 func _is_gameplay_active() -> bool:
 	if not user_enabled or not visible:
 		return false
@@ -80,36 +116,8 @@ func _process(_delta: float) -> void:
 		_release_all_virtual_actions()
 		queue_redraw()
 
-	_update_interact_context()
-
-
-func _update_interact_context() -> void:
-	var avail: bool = false
-	var prompt_txt: String = "[E]交互"
-	var parent_main: Node = get_tree().current_scene if get_tree() != null else null
-	if parent_main == null and get_parent() != null:
-		parent_main = get_parent().get_parent()
-	if parent_main != null and "current_world" in parent_main:
-		var w: Node = parent_main.current_world
-		if is_instance_valid(w) and "_overlapping_interactables" in w:
-			var arr: Array = w._overlapping_interactables
-			if not arr.is_empty():
-				avail = true
-				var kind: String = String(arr[0].get("kind", ""))
-				if kind == "portal":
-					prompt_txt = "进传送门"
-				elif kind == "npc":
-					prompt_txt = "对话NPC"
-				else:
-					prompt_txt = "使用设施"
-	if avail != _interact_available or prompt_txt != _interact_label_text:
-		_interact_available = avail
-		_interact_label_text = prompt_txt
-		queue_redraw()
-
 
 func _input(event: InputEvent) -> void:
-	# Auto-enable virtual pad if a real hardware touchscreen touch arrives
 	if event is InputEventScreenTouch and not user_enabled:
 		user_enabled = true
 		queue_redraw()
@@ -161,44 +169,38 @@ func _input(event: InputEvent) -> void:
 
 
 func _hits_any_pad(pt: Vector2) -> bool:
-	return (
-		RECT_LEFT.grow(3.0).has_point(pt)
-		or RECT_DOWN.grow(2.0).has_point(pt)
-		or RECT_RIGHT.grow(3.0).has_point(pt)
-		or RECT_INTERACT.grow(3.0).has_point(pt)
-		or RECT_JUMP.grow(3.0).has_point(pt)
-		or RECT_ATTACK.grow(3.0).has_point(pt)
-	)
+	var rects: Dictionary = _get_button_rects()
+	for r in rects.values():
+		if (r as Rect2).grow(8.0).has_point(pt):
+			return true
+	return false
 
 
 func _recompute_virtual_actions() -> void:
+	var rects: Dictionary = _get_button_rects()
 	var next_state: Dictionary = {
 		"move_left": false,
 		"move_down": false,
 		"move_right": false,
 		"jump": false,
-		"attack": false,
-		"interact": false
+		"attack": false
 	}
 
 	for pt_var in _pointers.values():
 		var pt: Vector2 = pt_var
-		if RECT_LEFT.grow(3.0).has_point(pt):
+		if (rects["left"] as Rect2).grow(8.0).has_point(pt):
 			next_state["move_left"] = true
-		elif RECT_RIGHT.grow(3.0).has_point(pt):
+		elif (rects["right"] as Rect2).grow(8.0).has_point(pt):
 			next_state["move_right"] = true
-		elif RECT_DOWN.grow(2.0).has_point(pt):
+		elif (rects["down"] as Rect2).grow(5.0).has_point(pt):
 			next_state["move_down"] = true
 
-		if RECT_JUMP.grow(3.0).has_point(pt):
+		if (rects["b"] as Rect2).grow(8.0).has_point(pt):
 			next_state["jump"] = true
-		if RECT_ATTACK.grow(3.0).has_point(pt):
+		if (rects["a"] as Rect2).grow(8.0).has_point(pt):
 			next_state["attack"] = true
-		if RECT_INTERACT.grow(3.0).has_point(pt):
-			next_state["interact"] = true
 
 	var newly_down: bool = bool(next_state["move_down"]) and not bool(_v_pressed["move_down"])
-	var newly_interact: bool = bool(next_state["interact"]) and not bool(_v_pressed["interact"])
 
 	for act in ["move_left", "move_down", "move_right", "jump", "attack"]:
 		var was_on: bool = bool(_v_pressed[act])
@@ -209,14 +211,8 @@ func _recompute_virtual_actions() -> void:
 			Input.action_release(act)
 		_v_pressed[act] = now_on
 
-	_v_pressed["interact"] = bool(next_state["interact"])
-
-	# Convenience: tapping ▼ on mobile directly drops through one-way wooden platforms!
 	if newly_down:
 		_try_one_tap_platform_drop()
-
-	if newly_interact:
-		_emit_interact_action()
 
 	queue_redraw()
 
@@ -228,18 +224,7 @@ func _try_one_tap_platform_drop() -> void:
 	if p != null and p.has_method("_is_standing_on_one_way_platform") and p.is_on_floor():
 		if p._is_standing_on_one_way_platform():
 			p.position.y += 5.0
-			p.velocity.y = maxf(p.velocity.y, 65.0)
-
-
-func _emit_interact_action() -> void:
-	var ev := InputEventAction.new()
-	ev.action = "interact"
-	ev.pressed = true
-	Input.parse_input_event(ev)
-	var ev_up := InputEventAction.new()
-	ev_up.action = "interact"
-	ev_up.pressed = false
-	Input.parse_input_event(ev_up)
+			p.velocity.y = maxf(p.velocity.y, 70.0)
 
 
 func _release_all_virtual_actions() -> void:
@@ -247,48 +232,61 @@ func _release_all_virtual_actions() -> void:
 		if bool(_v_pressed.get(act, false)):
 			Input.action_release(act)
 		_v_pressed[act] = false
-	_v_pressed["interact"] = false
 
 
 func _draw() -> void:
 	if not _is_gameplay_active():
 		return
 
-	_draw_pad_btn(RECT_LEFT, "◀", bool(_v_pressed["move_left"]), Color("#8b9bb4"), 11)
-	_draw_pad_btn(RECT_DOWN, "▼", bool(_v_pressed["move_down"]), Color("#8b9bb4"), 9)
-	_draw_pad_btn(RECT_RIGHT, "▶", bool(_v_pressed["move_right"]), Color("#8b9bb4"), 11)
+	var rects: Dictionary = _get_button_rects()
+	_draw_pad_btn(rects["left"], "◀", "", bool(_v_pressed["move_left"]), Color("#9eb2d4"), 34, 14)
+	_draw_pad_btn(rects["down"], "▼", "下跳", bool(_v_pressed["move_down"]), Color("#9eb2d4"), 24, 13)
+	_draw_pad_btn(rects["right"], "▶", "", bool(_v_pressed["move_right"]), Color("#9eb2d4"), 34, 14)
 
-	var int_border: Color = PixelTheme.COL_GOLD if _interact_available else Color(0.45, 0.50, 0.62, 0.45)
-	var int_alpha: float = 0.88 if _interact_available else 0.35
-	_draw_pad_btn(RECT_INTERACT, _interact_label_text, bool(_v_pressed["interact"]), int_border, 8, int_alpha)
+	# Iconic PS2 Green B Button (Stamina Jump) with live stamina pips along bottom edge
+	var b_rect: Rect2 = rects["b"]
+	_draw_pad_btn(b_rect, "B", "连跳", bool(_v_pressed["jump"]), PixelTheme.COL_STAMINA_GREEN, 34, 16)
+	var pip_pad: float = 10.0
+	var pip_gap: float = 4.0
+	var total_w: float = b_rect.size.x - pip_pad * 2.0
+	var pip_w: float = (total_w - pip_gap * float(maxi(0, _stamina_max - 1))) / float(_stamina_max)
+	for i in range(_stamina_max):
+		var px: float = b_rect.position.x + pip_pad + float(i) * (pip_w + pip_gap)
+		var py: float = b_rect.end.y - 12.0
+		var filled: bool = _stamina_cur >= float(i + 1)
+		draw_rect(Rect2(px, py, pip_w, 6.0), PixelTheme.COL_STAMINA_GREEN if filled else Color(0.15, 0.25, 0.20, 0.75), true)
 
-	_draw_pad_btn(RECT_JUMP, "▲ 跳", bool(_v_pressed["jump"]), Color("#63c74d"), 9, 0.78)
-	_draw_pad_btn(RECT_ATTACK, "★ 攻 / 用", bool(_v_pressed["attack"]), PixelTheme.COL_GOLD, 10, 0.84)
+	# Iconic PS2 Primary A Button (Attack / Tool / Context Interact!)
+	var a_rect: Rect2 = rects["a"]
+	var a_sub: String = _interact_short_text if (_interact_available and not _interact_short_text.is_empty()) else "攻 / 用"
+	var a_col: Color = PixelTheme.COL_CYAN if _interact_available else PixelTheme.COL_GOLD
+	_draw_pad_btn(a_rect, "A", a_sub, bool(_v_pressed["attack"]), a_col, 42, 18)
 
 
 func _draw_pad_btn(
 	rect: Rect2,
-	label: String,
+	main_label: String,
+	sub_label: String,
 	pressed: bool,
-	border_col: Color,
-	font_sz: int,
-	alpha_mult: float = 0.74
+	accent_col: Color,
+	main_sz: int,
+	sub_sz: int
 ) -> void:
-	var bg_col: Color = Color(0.26, 0.24, 0.42, 0.90) if pressed else Color(0.09, 0.08, 0.16, 0.68 * alpha_mult)
-	var b_col: Color = PixelTheme.COL_GOLD if pressed else Color(border_col.r, border_col.g, border_col.b, clampf(border_col.a * alpha_mult + 0.22, 0.3, 1.0))
+	var bg_col: Color = Color(accent_col.r * 0.45, accent_col.g * 0.45, accent_col.b * 0.45, 0.86) if pressed else Color(0.08, 0.08, 0.16, 0.68)
+	var border_col: Color = Color.WHITE if pressed else Color(accent_col.r, accent_col.g, accent_col.b, 0.92)
 	draw_rect(rect, bg_col, true)
-	draw_rect(rect, b_col, false, 1.5 if pressed else 1.0)
+	draw_rect(rect, Color(0.03, 0.03, 0.07, 0.85), false, 6.0)
+	draw_rect(rect.grow(-2.0), border_col, false, 3.0)
 
 	var font: Font = get_theme_default_font()
-	if font != null:
-		var text_col: Color = PixelTheme.COL_GOLD if pressed else Color(1.0, 1.0, 1.0, clampf(alpha_mult + 0.2, 0.45, 1.0))
-		var baseline_y: float = rect.position.y + rect.size.y * 0.5 + float(font_sz) * 0.36
-		draw_string(
-			font,
-			Vector2(rect.position.x, baseline_y),
-			label,
-			HORIZONTAL_ALIGNMENT_CENTER,
-			rect.size.x,
-			font_sz,
-			text_col
-		)
+	if font == null:
+		return
+	var text_col: Color = PixelTheme.COL_GOLD if pressed else Color(1.0, 1.0, 1.0, 0.96)
+	var main_y: float = rect.position.y + rect.size.y * (0.46 if not sub_label.is_empty() else 0.56) + float(main_sz) * 0.30
+	draw_string(font, Vector2(rect.position.x + 2.0, main_y + 2.0), main_label, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, main_sz, Color(0.04, 0.03, 0.08, 0.9))
+	draw_string(font, Vector2(rect.position.x, main_y), main_label, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, main_sz, text_col)
+
+	if not sub_label.is_empty():
+		var sub_y: float = rect.position.y + rect.size.y * 0.78 + float(sub_sz) * 0.25
+		draw_string(font, Vector2(rect.position.x + 1.0, sub_y + 1.0), sub_label, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, sub_sz, Color(0.04, 0.03, 0.08, 0.9))
+		draw_string(font, Vector2(rect.position.x, sub_y), sub_label, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, sub_sz, accent_col.lightened(0.28))

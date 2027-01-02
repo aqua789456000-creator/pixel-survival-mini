@@ -53,6 +53,41 @@ signal arena_status_changed(wave: int, timer_sec: float, boss_spawned: bool, act
 @warning_ignore("unused_signal")
 signal survival_status_changed(is_night: bool, phase_timer_sec: float, nights_survived: int, active: bool)
 
+# Authentic PS2 overhaul signals
+@warning_ignore("unused_signal")
+signal player_mp_changed(current_mp: int, max_mp: int)
+@warning_ignore("unused_signal")
+signal player_stamina_changed(current_stamina: float, max_stamina: int)
+@warning_ignore("unused_signal")
+signal time_of_day_changed(hour: float, phase: String)
+@warning_ignore("unused_signal")
+signal camera_shake_requested(intensity: float, duration: float)
+@warning_ignore("unused_signal")
+signal auto_attack_changed(enabled: bool)
+@warning_ignore("unused_signal")
+signal world_selector_requested()
+@warning_ignore("unused_signal")
+signal portal_destination_changed(map_id: String)
+@warning_ignore("unused_signal")
+signal bomb_return_requested()
+@warning_ignore("unused_signal")
+signal active_interact_prompt_changed(visible_prompt: bool, label_text: String)
+
+var auto_attack_enabled: bool = false
+var active_portal_map: String = "grasslands"
+var world_time_sec: float = 100.0
+
+
+func set_auto_attack(enabled: bool) -> void:
+	if auto_attack_enabled != enabled:
+		auto_attack_enabled = enabled
+		auto_attack_changed.emit(auto_attack_enabled)
+
+
+func set_active_portal_map(map_id: String) -> void:
+	active_portal_map = map_id
+	portal_destination_changed.emit(map_id)
+
 
 func _enter_tree() -> void:
 	_ensure_input_actions()

@@ -30,6 +30,18 @@ const RESOURCE_NODE_DEFS: Dictionary = {
 		"sfx": "sfx_mine",
 		"drops": [{"item_id": "stone", "chance": 1.0, "min": 1, "max": 2}]
 	},
+	"copper_rock": {
+		"id": "copper_rock",
+		"name": "铜矿脉",
+		"required_tool": "pickaxe",
+		"max_hp": 24,
+		"sprite": "res://assets/sprites/res_copper_rock.png",
+		"sfx": "sfx_mine",
+		"drops": [
+			{"item_id": "copper_ore", "chance": 1.0, "min": 1, "max": 2},
+			{"item_id": "stone", "chance": 0.5, "min": 1, "max": 1}
+		]
+	},
 	"coal_rock": {
 		"id": "coal_rock",
 		"name": "煤矿脉",

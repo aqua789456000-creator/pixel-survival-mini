@@ -167,14 +167,15 @@ func _complete_night_and_enter_day() -> void:
 	nights_survived += 1
 	AudioManager.play_sfx("sfx_quest_done")
 
-	# Dawn rewards: +30 HP, 60 * nights_survived coins, coal x2
+	# Dawn rewards: +30 HP, 60 * nights_survived coins, coal x2, survival_token x1
 	var coin_reward: int = 60 * nights_survived
 	InventoryManager.add_coins(coin_reward)
 	InventoryManager.add_item("coal", 2)
+	InventoryManager.add_item("survival_token", 1)
 	if is_instance_valid(player) and player.has_method("heal"):
 		player.heal(30)
 
-	EventBus.toast_requested.emit("★ 成功撑过第 %d 夜！+%d币 +2煤炭 +30HP" % [nights_survived, coin_reward])
+	EventBus.toast_requested.emit("★ 成功撑过第 %d 夜！+%d币 +1生存币 +2煤炭 +30HP" % [nights_survived, coin_reward])
 	_emit_survival_status()
 
 
