@@ -64,6 +64,8 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		SaveManager.save_game()
 		get_tree().quit()
+	elif what == NOTIFICATION_APPLICATION_PAUSED:
+		SaveManager.save_game()
 	elif what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		if _any_non_pause_modal_open():
 			_close_non_pause_modals()

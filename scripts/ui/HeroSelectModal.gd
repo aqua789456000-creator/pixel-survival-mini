@@ -95,9 +95,10 @@ func _build_ui() -> void:
 	PixelTheme.style_label(_currency_label, 17, PixelTheme.COL_CYAN, 2)
 	header.add_child(_currency_label)
 
+	var is_mobile: bool = OS.has_feature("mobile") or OS.get_name() == "Android"
 	var btn_close := Button.new()
-	btn_close.text = "关闭 [C/ESC]"
-	btn_close.custom_minimum_size = Vector2(132.0, 36.0)
+	btn_close.text = "  关闭  " if is_mobile else "关闭 [C/ESC]"
+	btn_close.custom_minimum_size = Vector2(96.0 if is_mobile else 132.0, 38.0)
 	PixelTheme.style_button(btn_close, PixelTheme.COL_DANGER, 16, Color("#542333"))
 	btn_close.pressed.connect(func() -> void:
 		AudioManager.play_sfx("sfx_ui_click")

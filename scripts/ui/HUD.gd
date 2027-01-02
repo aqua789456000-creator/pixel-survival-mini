@@ -57,6 +57,7 @@ var _hotbar_buttons: Array[Button] = []
 var _hotbar_icon_hosts: Array[Control] = []
 var _hotbar_count_labels: Array[Label] = []
 var _active_item_label: Label = null
+var _pc_hint: Label = null
 
 var _toast_box: VBoxContainer = null
 var _toasts: Array[Dictionary] = []
@@ -211,9 +212,10 @@ func _build_top_left_status() -> void:
 	_hero_name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hero_row.add_child(_hero_name_label)
 
+	var is_mobile: bool = OS.has_feature("mobile") or OS.get_name() == "Android"
 	var btn_swap_hero := Button.new()
-	btn_swap_hero.text = "换人[C]"
-	btn_swap_hero.custom_minimum_size = Vector2(78.0, 28.0)
+	btn_swap_hero.text = "换人" if is_mobile else "换人[C]"
+	btn_swap_hero.custom_minimum_size = Vector2(64.0 if is_mobile else 78.0, 28.0)
 	PixelTheme.style_button(btn_swap_hero, PixelTheme.COL_CYAN, 14, Color("#1d3e52"))
 	btn_swap_hero.pressed.connect(func() -> void:
 		AudioManager.play_sfx("sfx_ui_click")
@@ -467,6 +469,7 @@ func _build_top_center_stack() -> void:
 
 
 func _build_top_right_actions() -> void:
+	var is_mobile: bool = OS.has_feature("mobile") or OS.get_name() == "Android"
 	var row := HBoxContainer.new()
 	row.anchor_left = 1.0
 	row.anchor_right = 1.0
@@ -477,13 +480,13 @@ func _build_top_right_actions() -> void:
 	row.offset_top = 12.0
 	row.offset_bottom = 58.0
 	row.alignment = BoxContainer.ALIGNMENT_END
-	row.add_theme_constant_override("separation", 6)
+	row.add_theme_constant_override("separation", 5 if is_mobile else 6)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(row)
 
 	var btn_hero := Button.new()
-	btn_hero.text = "人物(C)"
-	btn_hero.custom_minimum_size = Vector2(80.0, 42.0)
+	btn_hero.text = "人物" if is_mobile else "人物(C)"
+	btn_hero.custom_minimum_size = Vector2(62.0 if is_mobile else 80.0, 42.0)
 	PixelTheme.style_button(btn_hero, PixelTheme.COL_CYAN, 16, Color("#1f455c"))
 	btn_hero.pressed.connect(func() -> void:
 		AudioManager.play_sfx("sfx_ui_click")
@@ -492,8 +495,8 @@ func _build_top_right_actions() -> void:
 	row.add_child(btn_hero)
 
 	var btn_inv := Button.new()
-	btn_inv.text = "背包(I)"
-	btn_inv.custom_minimum_size = Vector2(80.0, 42.0)
+	btn_inv.text = "背包" if is_mobile else "背包(I)"
+	btn_inv.custom_minimum_size = Vector2(62.0 if is_mobile else 80.0, 42.0)
 	PixelTheme.style_button(btn_inv, PixelTheme.COL_GOLD, 16, Color("#3a3352"))
 	btn_inv.pressed.connect(func() -> void:
 		AudioManager.play_sfx("sfx_ui_click")
@@ -502,8 +505,8 @@ func _build_top_right_actions() -> void:
 	row.add_child(btn_inv)
 
 	var btn_smelt := Button.new()
-	btn_smelt.text = "炉宠(P)"
-	btn_smelt.custom_minimum_size = Vector2(80.0, 42.0)
+	btn_smelt.text = "炉宠" if is_mobile else "炉宠(P)"
+	btn_smelt.custom_minimum_size = Vector2(62.0 if is_mobile else 80.0, 42.0)
 	PixelTheme.style_button(btn_smelt, PixelTheme.COL_POISON, 16, Color("#3a284a"))
 	btn_smelt.pressed.connect(func() -> void:
 		AudioManager.play_sfx("sfx_ui_click")
@@ -512,8 +515,8 @@ func _build_top_right_actions() -> void:
 	row.add_child(btn_smelt)
 
 	_btn_auto = Button.new()
-	_btn_auto.text = "自动(F)"
-	_btn_auto.custom_minimum_size = Vector2(80.0, 42.0)
+	_btn_auto.text = "自动" if is_mobile else "自动(F)"
+	_btn_auto.custom_minimum_size = Vector2(62.0 if is_mobile else 80.0, 42.0)
 	PixelTheme.style_button(_btn_auto, PixelTheme.COL_BORDER_LIGHT, 15)
 	_btn_auto.pressed.connect(func() -> void:
 		AudioManager.play_sfx("sfx_ui_click")
@@ -522,8 +525,8 @@ func _build_top_right_actions() -> void:
 	row.add_child(_btn_auto)
 
 	_btn_bomb_or_world = Button.new()
-	_btn_bomb_or_world.text = "选图(M)"
-	_btn_bomb_or_world.custom_minimum_size = Vector2(84.0, 42.0)
+	_btn_bomb_or_world.text = "选图" if is_mobile else "选图(M)"
+	_btn_bomb_or_world.custom_minimum_size = Vector2(64.0 if is_mobile else 84.0, 42.0)
 	PixelTheme.style_button(_btn_bomb_or_world, PixelTheme.COL_CYAN, 15, Color("#22485c"))
 	_btn_bomb_or_world.pressed.connect(func() -> void:
 		AudioManager.play_sfx("sfx_ui_click")
@@ -536,7 +539,7 @@ func _build_top_right_actions() -> void:
 
 	var btn_menu := Button.new()
 	btn_menu.text = "菜单"
-	btn_menu.custom_minimum_size = Vector2(62.0, 42.0)
+	btn_menu.custom_minimum_size = Vector2(56.0 if is_mobile else 62.0, 42.0)
 	PixelTheme.style_button(btn_menu, PixelTheme.COL_BORDER_LIGHT, 16)
 	btn_menu.pressed.connect(func() -> void:
 		AudioManager.play_sfx("sfx_ui_click")
@@ -546,8 +549,8 @@ func _build_top_right_actions() -> void:
 
 	_touch_toggle_btn = Button.new()
 	_touch_toggle_btn.text = "触控"
-	_touch_toggle_btn.visible = OS.has_feature("mobile") or OS.get_name() == "Android"
-	_touch_toggle_btn.custom_minimum_size = Vector2(58.0, 42.0)
+	_touch_toggle_btn.visible = is_mobile
+	_touch_toggle_btn.custom_minimum_size = Vector2(56.0, 42.0)
 	PixelTheme.style_button(_touch_toggle_btn, PixelTheme.COL_BORDER_LIGHT, 15)
 	_touch_toggle_btn.pressed.connect(func() -> void:
 		AudioManager.play_sfx("sfx_ui_click")
@@ -624,27 +627,30 @@ func _build_bottom_hotbar() -> void:
 		_hotbar_count_labels.append(cnt_lbl)
 
 	if not OS.has_feature("mobile") and OS.get_name() != "Android":
-		var pc_hint := Label.new()
-		pc_hint.text = "WASD移动 · 空格连跳 · S+空格下穿吊桥/平台 · 左键/J攻击 · E交互 · 滚轮/1-5切栏 · C人物 · I背包 · H回城"
-		pc_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		PixelTheme.style_label(pc_hint, 14, Color("#cbd6f2"), 2)
-		pc_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		bottom_wrap.add_child(pc_hint)
+		_pc_hint = Label.new()
+		_pc_hint.text = "WASD移动 · 空格连跳 · S+空格下穿吊桥/平台 · 左键/J攻击 · E交互 · 滚轮/1-5切栏 · C人物 · I背包 · H回城"
+		_pc_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		PixelTheme.style_label(_pc_hint, 14, Color("#cbd6f2"), 2)
+		_pc_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bottom_wrap.add_child(_pc_hint)
 
 
 func set_map_name(map_id: String) -> void:
 	_current_map_id = map_id
 	_refresh_clock_label()
 	if is_instance_valid(_btn_bomb_or_world):
+		var is_mobile: bool = OS.has_feature("mobile") or OS.get_name() == "Android"
 		if map_id == "pixel_town":
-			_btn_bomb_or_world.text = "选图(M)"
+			_btn_bomb_or_world.text = "选图" if is_mobile else "选图(M)"
 			PixelTheme.style_button(_btn_bomb_or_world, PixelTheme.COL_CYAN, 15, Color("#204961"))
 		else:
-			_btn_bomb_or_world.text = "回城(H)"
+			_btn_bomb_or_world.text = "回城" if is_mobile else "回城(H)"
 			PixelTheme.style_button(_btn_bomb_or_world, Color("#ff7b3b"), 15, Color("#5e2720"))
 
 
 func set_touch_indicator(active: bool) -> void:
+	if is_instance_valid(_pc_hint):
+		_pc_hint.visible = not active
 	if is_instance_valid(_touch_toggle_btn):
 		PixelTheme.style_button(
 			_touch_toggle_btn,
@@ -904,7 +910,8 @@ func _on_time_of_day_changed(hour: int, phase_label: String) -> void:
 
 func _on_auto_attack_changed(enabled: bool) -> void:
 	if is_instance_valid(_btn_auto):
-		_btn_auto.text = "自动开" if enabled else "自动(F)"
+		var is_mobile: bool = OS.has_feature("mobile") or OS.get_name() == "Android"
+		_btn_auto.text = "自动开" if enabled else ("自动" if is_mobile else "自动(F)")
 		PixelTheme.style_button(
 			_btn_auto,
 			PixelTheme.COL_GOLD if enabled else PixelTheme.COL_BORDER_LIGHT,

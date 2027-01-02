@@ -245,10 +245,10 @@ func _draw() -> void:
 	# Iconic PS2 Green B Button (Stamina Jump) with live stamina pips along bottom edge
 	var b_rect: Rect2 = rects["b"]
 	_draw_pad_btn(b_rect, "B", "连跳", bool(_v_pressed["jump"]), PixelTheme.COL_STAMINA_GREEN, 34, 16)
-	var pip_pad: float = 10.0
-	var pip_gap: float = 4.0
+	var pip_pad: float = 8.0
+	var pip_gap: float = 1.5 if _stamina_max > 10 else (2.5 if _stamina_max > 6 else 4.0)
 	var total_w: float = b_rect.size.x - pip_pad * 2.0
-	var pip_w: float = (total_w - pip_gap * float(maxi(0, _stamina_max - 1))) / float(_stamina_max)
+	var pip_w: float = maxf(2.0, (total_w - pip_gap * float(maxi(0, _stamina_max - 1))) / float(_stamina_max))
 	for i in range(_stamina_max):
 		var px: float = b_rect.position.x + pip_pad + float(i) * (pip_w + pip_gap)
 		var py: float = b_rect.end.y - 12.0
