@@ -467,7 +467,7 @@ func _build_right_crafting(parent: HBoxContainer) -> void:
 	prev_card.add_child(pvbox)
 
 	_preview_title = Label.new()
-	_preview_title.text = "❓ Unknown"
+	_preview_title.text = "? Unknown"
 	_preview_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	PixelTheme.style_label(_preview_title, 9, PixelTheme.COL_TEXT)
 	pvbox.add_child(_preview_title)
@@ -661,7 +661,7 @@ func _refresh_crafting_preview() -> void:
 	_chk_book.disabled = (not has_book)
 	_chk_book.text = "合成秘籍 I +50%% (%s)" % ("已解锁" if has_book else "未获得")
 
-	_tab_book_btn.text = "合成秘籍 I (+50%)" if has_book else "🔒 合成秘籍 I"
+	_tab_book_btn.text = "合成秘籍 I (+50%)" if has_book else "[锁] 合成秘籍 I"
 
 	# Render slot I and slot II
 	PixelTheme.populate_item_icon(_craft_slot_a_icon, _slot_a_id, 24)
@@ -672,7 +672,7 @@ func _refresh_crafting_preview() -> void:
 	if _slot_a_id.is_empty() or _slot_b_id.is_empty():
 		PixelTheme.populate_item_icon(_preview_icon_host, "", 24)
 		_preview_qmark.visible = true
-		_preview_title.text = "❓ Unknown"
+		_preview_title.text = "? Unknown"
 		_preview_rate.text = "请填入两个材料"
 		PixelTheme.style_label(_preview_rate, 9, PixelTheme.COL_TEXT_MUTED)
 		_preview_req.text = "支持顺序无关双格混合"
@@ -684,7 +684,7 @@ func _refresh_crafting_preview() -> void:
 	if not is_known:
 		PixelTheme.populate_item_icon(_preview_icon_host, "", 24)
 		_preview_qmark.visible = true
-		_preview_title.text = "❓ Unknown"
+		_preview_title.text = "? Unknown"
 		_preview_rate.text = "未知组合（不会消耗材料）"
 		PixelTheme.style_label(_preview_rate, 8, PixelTheme.COL_TEXT_MUTED)
 		_preview_req.text = "试试 木头+石头 / 木头+木头 / 草药+果冻"
@@ -709,7 +709,7 @@ func _refresh_crafting_preview() -> void:
 		_preview_req.text = "✓ 材料齐全，点击下方开始混合！"
 		PixelTheme.style_label(_preview_req, 7, PixelTheme.COL_SUCCESS)
 	else:
-		_preview_req.text = "✗ 背包材料不足（同种材料需 >= 2）"
+		_preview_req.text = "× 背包材料不足（同种材料需 >= 2）"
 		PixelTheme.style_label(_preview_req, 7, PixelTheme.COL_DANGER)
 	_btn_craft.disabled = false
 
@@ -896,7 +896,7 @@ func _on_attempt_craft_pressed() -> void:
 		_result_banner.text = "★ 混合成功！获得【%s】！" % res_nm
 		PixelTheme.style_label(_result_banner, 8, PixelTheme.COL_SUCCESS)
 	else:
-		_result_banner.text = "💥 爆掉了！【%s】混合失败..." % res_nm
+		_result_banner.text = "× 爆掉了！【%s】混合失败..." % res_nm
 		PixelTheme.style_label(_result_banner, 8, PixelTheme.COL_DANGER)
 
 	# Clear slots if player ran out of that item so UI stays clean

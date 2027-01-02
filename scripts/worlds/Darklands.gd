@@ -74,7 +74,7 @@ func _build_world() -> void:
 	)
 	add_world_banner(
 		Vector2(1420.0, 96.0),
-		"⚠ BOSS 擂台：剧毒史莱姆王 ⚠",
+		"▲ BOSS 擂台：剧毒史莱姆王 ▲",
 		"向右进入擂台迎战！善用高台躲避重压冲击",
 		206.0,
 		PixelTheme.COL_DANGER

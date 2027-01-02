@@ -22,6 +22,7 @@ var ai_type: String = "slime_hop"
 var contact_poison_duration: float = 0.0
 var coin_drop: int = 4
 var drops: Array = []
+var relentless_aggro: bool = false
 
 var _sprite: Sprite2D = null
 var _collision_shape: CollisionShape2D = null
@@ -189,13 +190,15 @@ func _physics_process(delta: float) -> void:
 		_wall_attack_cooldown = maxf(0.0, _wall_attack_cooldown - delta)
 
 	var player: Node2D = _find_player()
+	var hop_aggro_venom: float = 2400.0 if relentless_aggro else 260.0
+	var hop_aggro_slime: float = 2400.0 if relentless_aggro else 220.0
 	match ai_type:
 		"patrol_charge":
 			_ai_patrol_charge(delta, player)
 		"venom_hop":
-			_ai_slime_hop(delta, player, 260.0, 1.55)
+			_ai_slime_hop(delta, player, hop_aggro_venom, 1.55)
 		_:
-			_ai_slime_hop(delta, player, 220.0, 1.40)
+			_ai_slime_hop(delta, player, hop_aggro_slime, 1.40)
 
 	velocity.y = minf(velocity.y + GRAVITY * delta, MAX_FALL_SPEED)
 	move_and_slide()
@@ -239,7 +242,11 @@ func _ai_patrol_charge(delta: float, player: Node2D) -> void:
 	if player != null:
 		var dx: float = player.global_position.x - global_position.x
 		var dy: float = absf(player.global_position.y - global_position.y)
-		if absf(dx) <= 140.0 and dy <= 64.0:
+		if relentless_aggro:
+			target_dir = 1.0 if dx >= 0.0 else -1.0
+			_patrol_dir = target_dir
+			charging = absf(dx) <= 220.0
+		elif absf(dx) <= 140.0 and dy <= 64.0:
 			charging = true
 			target_dir = 1.0 if dx >= 0.0 else -1.0
 

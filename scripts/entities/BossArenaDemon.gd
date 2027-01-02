@@ -9,7 +9,7 @@ const LOOT_DROP_SCENE: PackedScene = preload("res://scenes/entities/LootDrop.tsc
 
 const GRAVITY: float = 680.0
 const MAX_FALL_SPEED: float = 400.0
-const ENGAGE_RANGE: float = 420.0
+const ENGAGE_RANGE: float = 1200.0
 const LEAP_SHOCKWAVE_RADIUS: float = 62.0
 const HEAVY_SHOCKWAVE_RADIUS: float = 76.0
 const FIREBALL_SPEED: float = 165.0

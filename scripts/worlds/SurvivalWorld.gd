@@ -20,7 +20,7 @@ var _sky_overlay: ColorRect = null
 func _ready() -> void:
 	super._ready()
 	_emit_survival_status()
-	EventBus.toast_requested.emit("☀ 昼夜生存战开始！趁白天采集并布置木墙、地刺与弩塔！")
+	EventBus.toast_requested.emit("★ 昼夜生存战开始！趁白天采集并布置木墙、地刺与弩塔！")
 
 
 func _exit_tree() -> void:
@@ -77,7 +77,7 @@ func _build_world() -> void:
 	# Center Camp Banner
 	add_world_banner(
 		Vector2(800.0, 56.0),
-		"⛺ 昼夜生存防线 · Survival Mode ⛺",
+		"★ 昼夜生存防线 · Survival Mode ★",
 		"白天 35s 采集/建木墙·地刺·弩塔 | 夜晚 35s 抗双侧怪潮！撑过天亮赢高额奖赏",
 		340.0,
 		Color("#63c74d")
@@ -156,7 +156,7 @@ func _enter_night_phase() -> void:
 	phase_timer = NIGHT_DURATION
 	_night_spawn_timer = 1.6
 	AudioManager.play_sfx("sfx_boss_warning")
-	EventBus.toast_requested.emit("🌙 第 %d 夜降临！左右双侧怪潮正在逼近！" % (nights_survived + 1))
+	EventBus.toast_requested.emit("● 第 %d 夜降临！左右双侧怪潮正在逼近！" % (nights_survived + 1))
 	_spawn_dual_edge_horde()
 	_emit_survival_status()
 
@@ -174,7 +174,7 @@ func _complete_night_and_enter_day() -> void:
 	if is_instance_valid(player) and player.has_method("heal"):
 		player.heal(30)
 
-	EventBus.toast_requested.emit("🌅 成功撑过第 %d 夜！+%d币 +2煤炭 +30HP" % [nights_survived, coin_reward])
+	EventBus.toast_requested.emit("★ 成功撑过第 %d 夜！+%d币 +2煤炭 +30HP" % [nights_survived, coin_reward])
 	_emit_survival_status()
 
 
@@ -184,10 +184,14 @@ func _spawn_dual_edge_horde() -> void:
 	if _night_mobs.size() < MAX_NIGHT_MOBS:
 		var ml: Node2D = spawn_monster(Vector2(56.0, GROUND_Y - 22.0), mob_id_left)
 		if ml != null:
+			if "relentless_aggro" in ml:
+				ml.relentless_aggro = true
 			_night_mobs.append(ml)
 	if _night_mobs.size() < MAX_NIGHT_MOBS:
 		var mr: Node2D = spawn_monster(Vector2(SURVIVAL_WIDTH - 56.0, GROUND_Y - 22.0), mob_id_right)
 		if mr != null:
+			if "relentless_aggro" in mr:
+				mr.relentless_aggro = true
 			_night_mobs.append(mr)
 
 

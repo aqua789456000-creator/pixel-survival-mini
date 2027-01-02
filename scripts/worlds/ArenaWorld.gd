@@ -22,7 +22,7 @@ func _ready() -> void:
 	super._ready()
 	EventBus.monster_killed.connect(_on_monster_killed)
 	_emit_arena_status()
-	EventBus.toast_requested.emit("⚔ 烈焰竞技场开始！撑过 3 波怪潮迎战烈焰魔王！")
+	EventBus.toast_requested.emit("★ 烈焰竞技场开始！撑过 3 波怪潮迎战烈焰魔王！")
 
 
 func _exit_tree() -> void:
@@ -93,7 +93,7 @@ func _build_world() -> void:
 	# Arena signpost
 	add_world_banner(
 		Vector2(480.0, 52.0),
-		"🔥 烈焰竞技场 · Flame Arena 🔥",
+		"◆ 烈焰竞技场 · Flame Arena ◆",
 		"3 波递进怪潮（60秒倒计时）→ 烈焰魔王降临！击败必掉火焰宝石与毒液蛋",
 		320.0,
 		PixelTheme.COL_DANGER
@@ -131,7 +131,7 @@ func advance_arena_time(delta: float) -> void:
 		var new_wave: int = clampi(int(floorf(elapsed_sec / WAVE_DURATION)) + 1, 1, TOTAL_WAVES)
 		if new_wave != current_wave:
 			current_wave = new_wave
-			EventBus.toast_requested.emit("⚔ 竞技场第 %d 波开始！" % current_wave)
+			EventBus.toast_requested.emit("★ 竞技场第 %d 波开始！" % current_wave)
 			_spawn_wave_burst(current_wave)
 			_emit_arena_status()
 
@@ -155,7 +155,7 @@ func _trigger_arena_boss() -> void:
 	boss_spawned = true
 	current_wave = TOTAL_WAVES
 	AudioManager.play_sfx("sfx_boss_warning")
-	EventBus.toast_requested.emit("⚠️ 烈焰魔王降临竞技场！")
+	EventBus.toast_requested.emit("▲ 烈焰魔王降临竞技场！")
 	_boss_node = spawn_arena_boss(Vector2(760.0, GROUND_Y - 40.0), "arena_demon_boss")
 	_emit_arena_status()
 
@@ -190,6 +190,8 @@ func _spawn_arena_mob(monster_id: String, pos: Vector2) -> void:
 		return
 	var mob: Node2D = spawn_monster(pos, monster_id)
 	if mob != null:
+		if "relentless_aggro" in mob:
+			mob.relentless_aggro = true
 		_active_mobs.append(mob)
 
 
@@ -203,7 +205,7 @@ func _on_monster_killed(monster_id: String, _world_pos: Vector2) -> void:
 	if monster_id == "arena_demon_boss" and not boss_defeated:
 		boss_defeated = true
 		AudioManager.play_sfx("sfx_quest_done")
-		EventBus.toast_requested.emit("🏆 烈焰魔王已被击败！竞技场制霸！")
+		EventBus.toast_requested.emit("★ 烈焰魔王已被击败！竞技场制霸！")
 		_emit_arena_status()
 
 

@@ -10,6 +10,7 @@ const MAP_SCENES: Dictionary = {
 }
 
 const HUD_SCENE_PATH: String = "res://scenes/ui/HUD.tscn"
+const TOUCH_SCENE_PATH: String = "res://scenes/ui/TouchControls.tscn"
 const INV_MODAL_SCENE_PATH: String = "res://scenes/ui/InventoryCraftModal.tscn"
 const NPC_MODAL_SCENE_PATH: String = "res://scenes/ui/NpcDialogModal.tscn"
 const SMELT_PET_MODAL_SCENE_PATH: String = "res://scenes/ui/SmeltPetModal.tscn"
@@ -21,6 +22,7 @@ var current_world: Node2D = null
 var _world_container: Node2D = null
 var _ui_layer: CanvasLayer = null
 var _hud: Control = null
+var _touch_controls: Control = null
 var _inv_modal: Control = null
 var _npc_modal: Control = null
 var _smelt_pet_modal: Control = null
@@ -28,6 +30,8 @@ var _pause_menu: Control = null
 
 
 func _ready() -> void:
+	get_tree().set_auto_accept_quit(false)
+	get_tree().set_quit_on_go_back(false)
 	get_tree().set_meta("modal_open", false)
 
 	_world_container = Node2D.new()
@@ -51,6 +55,21 @@ func _ready() -> void:
 	load_map(initial_map)
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		SaveManager.save_game()
+		get_tree().quit()
+	elif what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		# Android Back gesture: close open modals first, otherwise toggle Pause/Save menu
+		if _is_modal_visible(_inv_modal) or _is_modal_visible(_npc_modal) or _is_modal_visible(_smelt_pet_modal):
+			_close_modal_safe(_inv_modal)
+			_close_modal_safe(_npc_modal)
+			_close_modal_safe(_smelt_pet_modal)
+			_sync_modal_meta()
+		else:
+			_toggle_pause_menu()
+
+
 func _exit_tree() -> void:
 	if EventBus.scene_change_requested.is_connected(_on_scene_change_requested):
 		EventBus.scene_change_requested.disconnect(_on_scene_change_requested)
@@ -62,6 +81,7 @@ func _exit_tree() -> void:
 
 func _mount_ui_scenes() -> void:
 	_hud = _instantiate_ui(HUD_SCENE_PATH, "HUD")
+	_touch_controls = _instantiate_ui(TOUCH_SCENE_PATH, "TouchControls")
 	_inv_modal = _instantiate_ui(INV_MODAL_SCENE_PATH, "InventoryCraftModal")
 	_npc_modal = _instantiate_ui(NPC_MODAL_SCENE_PATH, "NpcDialogModal")
 	_smelt_pet_modal = _instantiate_ui(SMELT_PET_MODAL_SCENE_PATH, "SmeltPetModal")
@@ -74,6 +94,10 @@ func _mount_ui_scenes() -> void:
 			_hud.smelt_pet_button_pressed.connect(_toggle_smelt_pet_modal.bind("smelt"))
 		if _hud.has_signal("pause_button_pressed"):
 			_hud.pause_button_pressed.connect(_toggle_pause_menu)
+		if _hud.has_signal("touch_toggle_pressed"):
+			_hud.touch_toggle_pressed.connect(_on_touch_toggle_pressed)
+		if is_instance_valid(_touch_controls) and _touch_controls.has_method("is_touch_enabled") and _hud.has_method("set_touch_indicator"):
+			_hud.set_touch_indicator(bool(_touch_controls.is_touch_enabled()))
 
 	for modal in [_inv_modal, _npc_modal, _smelt_pet_modal, _pause_menu]:
 		if is_instance_valid(modal):
@@ -81,6 +105,14 @@ func _mount_ui_scenes() -> void:
 				modal.modal_opened.connect(_on_any_modal_opened.bind(modal))
 			if modal.has_signal("modal_closed"):
 				modal.modal_closed.connect(_sync_modal_meta)
+
+
+func _on_touch_toggle_pressed() -> void:
+	if is_instance_valid(_touch_controls) and _touch_controls.has_method("toggle_touch_enabled"):
+		var active: bool = bool(_touch_controls.toggle_touch_enabled())
+		if is_instance_valid(_hud) and _hud.has_method("set_touch_indicator"):
+			_hud.set_touch_indicator(active)
+		EventBus.toast_requested.emit("虚拟触控按键：%s" % ("已开启" if active else "已隐藏"))
 
 
 func _instantiate_ui(scene_path: String, fallback_name: String) -> Control:

@@ -64,7 +64,8 @@ func _ensure_input_actions() -> void:
 	_bind_keys("move_down", [KEY_S, KEY_DOWN])
 	_bind_keys("jump", [KEY_W, KEY_UP, KEY_SPACE])
 	_bind_keys("attack", [KEY_J])
-	_bind_mouse("attack", MOUSE_BUTTON_LEFT)
+	if not OS.has_feature("mobile"):
+		_bind_mouse("attack", MOUSE_BUTTON_LEFT)
 	_bind_keys("interact", [KEY_E, KEY_F])
 	_bind_keys("inventory", [KEY_I, KEY_B, KEY_TAB])
 	_bind_keys("return_town", [KEY_H])

@@ -111,7 +111,7 @@ func _build_ui() -> void:
 	root_vbox.add_child(header)
 
 	_tab_smelt_btn = Button.new()
-	_tab_smelt_btn.text = "🔥 冶炼熔炉 (3槽)"
+	_tab_smelt_btn.text = "◆ 冶炼熔炉 (3槽)"
 	_tab_smelt_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_tab_smelt_btn.custom_minimum_size = Vector2(0.0, 20.0)
 	PixelTheme.style_button(_tab_smelt_btn, PixelTheme.COL_GOLD, 9)
@@ -123,7 +123,7 @@ func _build_ui() -> void:
 	header.add_child(_tab_smelt_btn)
 
 	_tab_pet_btn = Button.new()
-	_tab_pet_btn.text = "🥚 宠物孵化巢"
+	_tab_pet_btn.text = "◆ 宠物孵化巢"
 	_tab_pet_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_tab_pet_btn.custom_minimum_size = Vector2(0.0, 20.0)
 	PixelTheme.style_button(_tab_pet_btn, PixelTheme.COL_POISON, 9)
@@ -257,7 +257,7 @@ func _refresh_smelting_tab() -> void:
 			card.add_child(lock_vbox)
 
 			var l1 := Label.new()
-			l1.text = "🔒 熔炉 #%d（未解锁）" % (i + 1)
+			l1.text = "[锁] 熔炉 #%d（未解锁）" % (i + 1)
 			PixelTheme.style_label(l1, 9, PixelTheme.COL_TEXT_MUTED)
 			lock_vbox.add_child(l1)
 
@@ -324,7 +324,7 @@ func _refresh_smelting_tab() -> void:
 			top_row.add_child(icon_box)
 
 			var lbl := Label.new()
-			lbl.text = "🔥 熔炉 #%d 正在冶炼【%s】..." % [i + 1, PixelTheme.get_item_display_name(res_id)]
+			lbl.text = "◆ 熔炉 #%d 正在冶炼【%s】..." % [i + 1, PixelTheme.get_item_display_name(res_id)]
 			lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			PixelTheme.style_label(lbl, 8, PixelTheme.COL_GOLD)
 			top_row.add_child(lbl)
@@ -384,7 +384,7 @@ func _refresh_pet_tab() -> void:
 
 	if st == "idle":
 		var hdr := Label.new()
-		hdr.text = "🥚 宠物孵化巢 [空闲] — 放入背包中的怪物蛋即可开始孵化："
+		hdr.text = "◆ 宠物孵化巢 [空闲] — 放入背包中的怪物蛋即可开始孵化："
 		PixelTheme.style_label(hdr, 8, PixelTheme.COL_GOLD)
 		_incubator_box.add_child(hdr)
 
@@ -425,7 +425,7 @@ func _refresh_pet_tab() -> void:
 		row.add_child(icon_box)
 
 		var lbl := Label.new()
-		lbl.text = "🥚 正在孵化【%s】..." % String(pdef.get("name", pet_id))
+		lbl.text = "◆ 正在孵化【%s】..." % String(pdef.get("name", pet_id))
 		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		PixelTheme.style_label(lbl, 9, Color("#ff99cc"))
 		row.add_child(lbl)

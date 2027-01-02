@@ -57,11 +57,11 @@ func _build_world() -> void:
 	add_distant_hill(590.0, 210.0, 54.0, Color("#4b8a58"))
 	add_distant_hill(740.0, 170.0, 42.0, Color("#5a9c64"))
 
-	# Cozy town cottages & lamp posts
-	add_prop_sprite(Vector2(215.0, GROUND_Y), "res://assets/sprites/prop_town_house.png", Vector2(64.0, 48.0), Color("#b86f50"))
-	add_prop_sprite(Vector2(425.0, GROUND_Y), "res://assets/sprites/prop_town_house.png", Vector2(64.0, 48.0), Color("#a25a40"))
-	add_prop_sprite(Vector2(635.0, GROUND_Y), "res://assets/sprites/prop_town_house.png", Vector2(64.0, 48.0), Color("#b86f50"))
-	for lx in [168.0, 260.0, 346.0, 508.0, 594.0, 690.0]:
+	# Cozy town cottages & lamp posts (offset between NPCs so name labels stay crisp)
+	add_prop_sprite(Vector2(258.0, GROUND_Y), "res://assets/sprites/prop_town_house.png", Vector2(64.0, 48.0), Color("#b86f50"))
+	add_prop_sprite(Vector2(506.0, GROUND_Y), "res://assets/sprites/prop_town_house.png", Vector2(64.0, 48.0), Color("#a25a40"))
+	add_prop_sprite(Vector2(688.0, GROUND_Y), "res://assets/sprites/prop_town_house.png", Vector2(64.0, 48.0), Color("#b86f50"))
+	for lx in [172.0, 344.0, 426.0, 592.0]:
 		_add_town_lamp(Vector2(lx, GROUND_Y))
 
 	# Cobblestone ground
