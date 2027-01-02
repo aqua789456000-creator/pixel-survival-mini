@@ -17,14 +17,14 @@ var attack_interval: float = 1.3
 var attack_range: float = 110.0
 var poison_dps: int = 0
 var poison_duration: float = 0.0
-var heal_owner_amount: int = 2
-var heal_owner_interval: float = 5.0
+var heal_owner_amount: int = 1
+var heal_owner_interval: float = 8.0
 
 var _owner: Node2D = null
 var _sprite: Sprite2D = null
 var _nodes_built: bool = false
 var _attack_timer: float = 0.5
-var _heal_timer: float = 5.0
+var _heal_timer: float = 8.0
 var _anim_timer: float = 0.0
 var _bob_time: float = 0.0
 var _facing_dir: float = 1.0

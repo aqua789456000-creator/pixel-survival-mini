@@ -74,6 +74,21 @@ const RESOURCE_NODE_DEFS: Dictionary = {
 		"sprite": "res://assets/sprites/res_herb.png",
 		"sfx": "sfx_chop",
 		"drops": [{"item_id": "herb", "chance": 1.0, "min": 1, "max": 2}]
+	},
+	"pot": {
+		"id": "pot",
+		"name": "古老陶罐",
+		"required_tool": "any",
+		"max_hp": 6,
+		"sprite": "res://assets/sprites/prop_pot.png",
+		"sfx": "sfx_mine",
+		"drops": [
+			{"item_id": "bone", "chance": 0.45, "min": 1, "max": 1},
+			{"item_id": "coal", "chance": 0.40, "min": 1, "max": 2},
+			{"item_id": "jelly", "chance": 0.35, "min": 1, "max": 1},
+			{"item_id": "silver_key", "chance": 0.14, "min": 1, "max": 1},
+			{"item_id": "gradius", "chance": 0.08, "min": 1, "max": 1}
+		]
 	}
 }
 
@@ -84,6 +99,8 @@ var _quests: Dictionary = {}
 var _shop: Dictionary = {}
 var _smelting: Array = []
 var _pets: Dictionary = {}
+var _heroes: Dictionary = {}
+var _hero_order: Array[String] = []
 var _texture_cache: Dictionary = {}
 
 
@@ -100,6 +117,13 @@ func reload_all() -> void:
 	_shop = quest_bundle.get("shop", {})
 	_smelting = _load_json_array("res://data/smelting.json")
 	_pets = _load_json_dict("res://data/pets.json")
+	_heroes = _load_json_dict("res://data/heroes.json") if FileAccess.file_exists("res://data/heroes.json") else {}
+	_hero_order.clear()
+	for k in _heroes.keys():
+		_hero_order.append(String(k))
+	_hero_order.sort_custom(func(a: String, b: String) -> bool:
+		return int(_heroes.get(a, {}).get("order", 99)) < int(_heroes.get(b, {}).get("order", 99))
+	)
 
 
 func get_item(item_id: String) -> Dictionary:
@@ -158,6 +182,23 @@ func get_pet_by_egg(egg_item_id: String) -> Dictionary:
 		if String(pet.get("egg_item_id", "")) == egg_item_id:
 			return pet
 	return {}
+
+
+func get_hero(hero_id: String) -> Dictionary:
+	return _heroes.get(hero_id, {})
+
+
+func get_all_heroes() -> Dictionary:
+	return _heroes
+
+
+func get_hero_list_ordered() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for hid in _hero_order:
+		var def: Variant = _heroes.get(hid, {})
+		if def is Dictionary and not (def as Dictionary).is_empty():
+			out.append(def)
+	return out
 
 
 func get_resource_node_def(resource_type: String) -> Dictionary:

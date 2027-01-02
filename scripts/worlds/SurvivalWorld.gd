@@ -60,7 +60,7 @@ func _build_world() -> void:
 	for hx in [0.0, 260.0, 560.0, 860.0, 1160.0, 1420.0]:
 		add_distant_hill(hx, 220.0, 46.0, Color("#3e7c58"))
 
-	# Wide flat defense corridor ground
+	# Wide flat defense corridor ground + raised flanking stone bunkers for multi-level defenses
 	build_ground(
 		0.0,
 		SURVIVAL_WIDTH,
@@ -69,17 +69,20 @@ func _build_world() -> void:
 		Color("#38b764"),
 		Color("#684732")
 	)
+	build_solid_block(330.0, 184.0, 112.0, 32.0, "res://assets/sprites/tile_grass_top.png", "res://assets/sprites/tile_dirt.png", Color("#38b764"), Color("#684732"), true)
+	build_solid_block(1158.0, 184.0, 112.0, 32.0, "res://assets/sprites/tile_grass_top.png", "res://assets/sprites/tile_dirt.png", Color("#38b764"), Color("#684732"), true)
 
-	# Two tactical lookout platforms flanking central camp
-	build_one_way_platform(620.0, 168.0, 96.0, "res://assets/sprites/tile_wood_platform.png", Color("#a86a3a"))
-	build_one_way_platform(884.0, 168.0, 96.0, "res://assets/sprites/tile_wood_platform.png", Color("#a86a3a"))
+	# Multi-tier central outpost lookout platforms (ideal for elevated arrow turrets!)
+	build_one_way_platform(610.0, 168.0, 108.0, "res://assets/sprites/tile_wood_platform.png", Color("#a86a3a"))
+	build_one_way_platform(882.0, 168.0, 108.0, "res://assets/sprites/tile_wood_platform.png", Color("#a86a3a"))
+	build_one_way_platform(728.0, 122.0, 144.0, "res://assets/sprites/tile_wood_platform.png", Color("#a86a3a"))
 
 	# Center Camp Banner
 	add_world_banner(
-		Vector2(800.0, 56.0),
-		"★ 昼夜生存防线 · Survival Mode ★",
-		"白天 35s 采集/建木墙·地刺·弩塔 | 夜晚 35s 抗双侧怪潮！撑过天亮赢高额奖赏",
-		340.0,
+		Vector2(800.0, 48.0),
+		"★ 昼夜生存防线 · 立体营地 ★",
+		"白天 35s 采集/建木墙·地刺·弩塔 | 撑过天亮赢 生存币(2枚可换影忍!)",
+		260.0,
 		Color("#63c74d")
 	)
 
@@ -92,18 +95,18 @@ func _build_world() -> void:
 		Color("#41a6f6")
 	)
 
-	# Abundant daytime resources on both wings (fast 14s respawn)
+	# Abundant daytime resources on both wings & raised cliffs (fast 14s respawn)
 	var resource_spawns: Array = [
 		{"pos": Vector2(180.0, GROUND_Y), "type": "tree"},
 		{"pos": Vector2(260.0, GROUND_Y), "type": "rock"},
-		{"pos": Vector2(345.0, GROUND_Y), "type": "coal_rock"},
-		{"pos": Vector2(435.0, GROUND_Y), "type": "iron_rock"},
-		{"pos": Vector2(515.0, GROUND_Y), "type": "herb"},
-		{"pos": Vector2(590.0, GROUND_Y), "type": "tree"},
-		{"pos": Vector2(1010.0, GROUND_Y), "type": "tree"},
-		{"pos": Vector2(1085.0, GROUND_Y), "type": "herb"},
-		{"pos": Vector2(1165.0, GROUND_Y), "type": "iron_rock"},
-		{"pos": Vector2(1255.0, GROUND_Y), "type": "coal_rock"},
+		{"pos": Vector2(386.0, 184.0), "type": "coal_rock"},
+		{"pos": Vector2(490.0, GROUND_Y), "type": "iron_rock"},
+		{"pos": Vector2(548.0, GROUND_Y), "type": "herb"},
+		{"pos": Vector2(660.0, 168.0), "type": "pot"},
+		{"pos": Vector2(936.0, 168.0), "type": "pot"},
+		{"pos": Vector2(1048.0, GROUND_Y), "type": "herb"},
+		{"pos": Vector2(1110.0, GROUND_Y), "type": "iron_rock"},
+		{"pos": Vector2(1214.0, 184.0), "type": "coal_rock"},
 		{"pos": Vector2(1340.0, GROUND_Y), "type": "rock"},
 		{"pos": Vector2(1420.0, GROUND_Y), "type": "tree"}
 	]
@@ -167,15 +170,15 @@ func _complete_night_and_enter_day() -> void:
 	nights_survived += 1
 	AudioManager.play_sfx("sfx_quest_done")
 
-	# Dawn rewards: +30 HP, 60 * nights_survived coins, coal x2, survival_token x1
+	# Dawn rewards: +5 HP, 60 * nights_survived coins, coal x2, survival_token x1
 	var coin_reward: int = 60 * nights_survived
 	InventoryManager.add_coins(coin_reward)
 	InventoryManager.add_item("coal", 2)
 	InventoryManager.add_item("survival_token", 1)
 	if is_instance_valid(player) and player.has_method("heal"):
-		player.heal(30)
+		player.heal(5)
 
-	EventBus.toast_requested.emit("★ 成功撑过第 %d 夜！+%d币 +1生存币 +2煤炭 +30HP" % [nights_survived, coin_reward])
+	EventBus.toast_requested.emit("★ 成功撑过第 %d 夜！+%d币 +1生存币 +2煤炭 +5HP" % [nights_survived, coin_reward])
 	_emit_survival_status()
 
 

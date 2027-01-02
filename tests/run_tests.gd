@@ -17,6 +17,7 @@ var _craft: Node = null
 var _quest: Node = null
 var _smelt: Node = null
 var _pet: Node = null
+var _hero: Node = null
 var _save_mgr: Node = null
 
 
@@ -30,7 +31,7 @@ func _run_suite() -> void:
 	await process_frame
 
 	print("============================================================")
-	print("Pixel Survival Mini — Headless Verification Suite (W1 + W2)")
+	print("Pixel Survival Mini — Headless Verification Suite (W1 + W2 + v2.0 PC)")
 	print("============================================================")
 
 	if not _bind_autoloads():
@@ -50,6 +51,7 @@ func _run_suite() -> void:
 	await _test_gameplay_and_ui_integration()
 	await _test_wave2_mode_and_combat_behaviors()
 	await _test_v1_authentic_features()
+	await _test_v2_pc_overhaul_features()
 
 	_finish()
 
@@ -121,12 +123,13 @@ func _reset_all_managers() -> void:
 	_quest.reset_quests()
 	_smelt.reset_smelting()
 	_pet.reset_pets()
-	_save_mgr.player_hp = 100
+	_hero.reset_heroes()
+	_save_mgr.player_hp = 5
 	_save_mgr.current_map = "pixel_town"
 
 
 func _bind_autoloads() -> bool:
-	print("\n[0] Binding Autoload Singletons (9 total)...")
+	print("\n[0] Binding Autoload Singletons (10 total)...")
 	_event_bus = root.get_node_or_null("EventBus")
 	_data_reg = root.get_node_or_null("DataRegistry")
 	_audio_mgr = root.get_node_or_null("AudioManager")
@@ -135,6 +138,7 @@ func _bind_autoloads() -> bool:
 	_quest = root.get_node_or_null("QuestManager")
 	_smelt = root.get_node_or_null("SmeltingManager")
 	_pet = root.get_node_or_null("PetManager")
+	_hero = root.get_node_or_null("HeroManager")
 	_save_mgr = root.get_node_or_null("SaveManager")
 
 	_assert(_event_bus != null, "Autoload EventBus present")
@@ -145,6 +149,7 @@ func _bind_autoloads() -> bool:
 	_assert(_quest != null, "Autoload QuestManager present")
 	_assert(_smelt != null, "Autoload SmeltingManager present")
 	_assert(_pet != null, "Autoload PetManager present")
+	_assert(_hero != null, "Autoload HeroManager present")
 	_assert(_save_mgr != null, "Autoload SaveManager present")
 
 	return (
@@ -156,18 +161,20 @@ func _bind_autoloads() -> bool:
 		and _quest != null
 		and _smelt != null
 		and _pet != null
+		and _hero != null
 		and _save_mgr != null
 	)
 
 
 func _test_data_registry() -> void:
-	print("\n[1] DataRegistry Sanity Check (Wave 1 + Wave 2 + v1.0 Authentic tables)...")
+	print("\n[1] DataRegistry Sanity Check (Wave 1 + Wave 2 + v1.0 + v2.0 PC tables)...")
 	_assert_eq(_data_reg.get_all_items().size(), 46, "DataRegistry loads 46 items")
 	_assert_eq(_data_reg.get_recipes().size(), 22, "DataRegistry loads 22 recipes")
 	_assert_eq(_data_reg.get_all_quests().size(), 3, "DataRegistry loads 3 quests")
 	_assert_eq(_data_reg.get_all_monsters().size(), 9, "DataRegistry loads 9 monsters")
 	_assert_eq(_data_reg.get_smelting_recipes().size(), 3, "DataRegistry loads 3 smelting recipes")
 	_assert_eq(_data_reg.get_all_pets().size(), 2, "DataRegistry loads 2 pets")
+	_assert_eq(_data_reg.get_all_heroes().size(), 8, "DataRegistry loads 8 playable heroes")
 	_assert(_data_reg.get_monster("venom_king_boss").get("is_boss", false) == true, "venom_king_boss is boss")
 	_assert(_data_reg.get_monster("arena_demon_boss").get("is_boss", false) == true, "arena_demon_boss is boss")
 	_assert(_data_reg.get_monster("rexy_boss").get("is_boss", false) == true, "rexy_boss is boss")
@@ -175,6 +182,7 @@ func _test_data_registry() -> void:
 	_assert_eq(String(_data_reg.get_pet_by_egg("venom_egg").get("id", "")), "pet_venom_imp", "venom_egg -> pet_venom_imp")
 	_assert_eq(String(_data_reg.get_resource_node_def("coal_rock").get("required_tool", "")), "pickaxe", "coal_rock requires pickaxe")
 	_assert_eq(String(_data_reg.get_resource_node_def("copper_rock").get("required_tool", "")), "pickaxe", "copper_rock requires pickaxe")
+	_assert_eq(String(_data_reg.get_resource_node_def("pot").get("required_tool", "")), "any", "pot breakable by any tool/weapon")
 
 
 func _test_inventory_manager() -> void:
@@ -261,10 +269,10 @@ func _test_inventory_manager() -> void:
 	_assert(not _inv.equip_armor_from_slot(0), "Cannot equip non-armor wood_axe")
 	_assert(_inv.equip_armor_from_slot(shield_slot), "equip_armor_from_slot succeeds for wood_shield")
 	_assert_eq(_inv.get_armor_item_id(), "wood_shield", "get_armor_item_id() == wood_shield")
-	_assert_eq(_inv.get_total_defense(), 3, "get_total_defense() == 3 with wood_shield")
+	_assert_eq(_inv.get_total_defense(), 1, "get_total_defense() == 1 with wood_shield")
 	_assert(_inv.equip_armor_from_slot(iron_shield_slot), "Swapping to iron_shield succeeds")
 	_assert_eq(_inv.get_armor_item_id(), "iron_shield", "get_armor_item_id() == iron_shield")
-	_assert_eq(_inv.get_total_defense(), 7, "get_total_defense() == 7 with iron_shield")
+	_assert_eq(_inv.get_total_defense(), 5, "get_total_defense() == 5 with iron_shield")
 	_assert(_inv.has_item("wood_shield", 1), "Previous wood_shield returned to bag on swap")
 	_assert(_inv.unequip_armor(), "unequip_armor() returns true")
 	_assert_eq(_inv.get_armor_item_id(), "", "Armor slot empty after unequip")
@@ -660,7 +668,7 @@ func _test_save_manager() -> void:
 			slots_ok = false
 	_assert(slots_ok, "All 29 inventory slots match 100% after v2 save/load")
 	_assert_eq(_inv.get_armor_item_id(), "iron_shield", "Armor iron_shield restored")
-	_assert_eq(_inv.get_total_defense(), 7, "Defense == 7 restored")
+	_assert_eq(_inv.get_total_defense(), 5, "Defense == 5 restored")
 	_assert_eq(_inv.coins, 345, "Coins == 345 restored")
 	_assert_eq(_inv.active_hotbar_index, 2, "Hotbar index == 2 restored")
 	_assert_eq(_quest.get_quest_state("quest_wood_wall"), "completed", "quest_wood_wall restored")
@@ -698,6 +706,7 @@ func _test_save_manager() -> void:
 		_assert_eq(_save_mgr.current_map, "grasslands", "v1 save current_map restored")
 		_assert(not _smelt.is_any_furnace_active(), "v1 save defaults smelting to idle")
 		_assert_eq(_pet.get_owned_pets().size(), 0, "v1 save defaults owned_pets to empty")
+		_assert_eq(_hero.get_active_hero_id(), "suit_man", "v1 save defaults active hero to suit_man")
 
 	_save_mgr.delete_save(TEST_SAVE_PATH)
 	_assert(not _save_mgr.has_save(TEST_SAVE_PATH), "Test save deleted cleanly")
@@ -717,7 +726,7 @@ func _test_entity_scenes() -> void:
 	print("\n[8] Entity Scene Instantiation & Contract Tests (all 10 entity scenes)...")
 	_reset_all_managers()
 
-	# 1. Player.tscn
+	# 1. Player.tscn (v2.0 authentic 5-HP starter)
 	var ps_player := _load_packed_scene("res://scenes/entities/Player.tscn")
 	if ps_player != null:
 		var player: Node = ps_player.instantiate()
@@ -726,22 +735,23 @@ func _test_entity_scenes() -> void:
 		_assert(player is CharacterBody2D, "Player root is CharacterBody2D")
 		_assert(player.is_in_group("player"), "Player in group 'player'")
 		_assert("current_hp" in player and "max_hp" in player, "Player exposes current_hp & max_hp")
+		_assert_eq(int(player.get("max_hp")), 5, "Starter hero Suit Man has authentic 5 max_hp")
 		_assert(player.has_method("heal") and player.has_method("take_damage") and player.has_method("set_spawn_position"), "Player exposes contract methods")
 		player.set_spawn_position(Vector2(100, 100))
 		var hp_before: int = int(player.get("current_hp"))
-		player.take_damage(15, 1.0, 0.0)
-		_assert(int(player.get("current_hp")) < hp_before, "Player.take_damage reduces current_hp")
+		player.take_damage(2, 1.0, 0.0, false, false)
+		_assert_eq(int(player.get("current_hp")), hp_before - 2, "Player.take_damage(2) reduces 5-HP starter to 3")
 		var hp_pre_heal: int = int(player.get("current_hp"))
-		player.heal(10)
+		player.heal(2)
 		_assert(int(player.get("current_hp")) > hp_pre_heal, "Player.heal increases current_hp")
 		await _wait_frames(2)
 		player.queue_free()
 		await _wait_frames(2)
 
-	# 2. ResourceNode.tscn (all 6 types including coal_rock)
+	# 2. ResourceNode.tscn (all 8 types including copper_rock & pot)
 	var ps_res := _load_packed_scene("res://scenes/entities/ResourceNode.tscn")
 	if ps_res != null:
-		for rtype in ["tree", "poison_tree", "rock", "coal_rock", "iron_rock", "herb"]:
+		for rtype in ["tree", "poison_tree", "rock", "copper_rock", "coal_rock", "iron_rock", "herb", "pot"]:
 			var rnode: Node = ps_res.instantiate()
 			root.add_child(rnode)
 			_assert(rnode.has_method("setup_resource"), "ResourceNode has setup_resource() for %s" % rtype)
@@ -976,7 +986,7 @@ func _test_gameplay_and_ui_integration() -> void:
 	print("\n[11] Deep Wave 1 + Wave 2 Combat, Pet, Trap, Boss & UI Integration Tests...")
 	_reset_all_managers()
 
-	# 1) Shield defense mitigation (iron_shield +7)
+	# 1) Shield defense mitigation + authentic 0-damage BLOCK (iron_shield +5 DEF, +2 HP -> 7 max_hp)
 	_inv.add_item("iron_shield", 1)
 	var sh_idx: int = -1
 	for i in range(29):
@@ -984,7 +994,7 @@ func _test_gameplay_and_ui_integration() -> void:
 			sh_idx = i
 			break
 	_inv.equip_armor_from_slot(sh_idx)
-	_assert_eq(_inv.get_total_defense(), 7, "Iron shield gives DEF == 7")
+	_assert_eq(_inv.get_total_defense(), 5, "Iron shield gives DEF == 5")
 
 	var arena := Node2D.new()
 	root.add_child(arena)
@@ -993,9 +1003,12 @@ func _test_gameplay_and_ui_integration() -> void:
 		var p: Node = ps_player.instantiate()
 		arena.add_child(p)
 		await _wait_frames(2)
-		p.set("current_hp", 100)
-		p.take_damage(15, 0.0, 0.0)
-		_assert_eq(int(p.get("current_hp")), 92, "Iron shield reduces 15 raw damage to 8 (100 -> 92)")
+		p.set("current_hp", 7)
+		p.take_damage(5, 0.0, 0.0, false, false)
+		_assert_eq(int(p.get("current_hp")), 7, "Iron shield (DEF 5) blocks 5 raw damage completely (0 dmg)")
+		p.set("_invincible_timer", 0.0)
+		p.take_damage(8, 0.0, 0.0, false, false)
+		_assert_eq(int(p.get("current_hp")), 4, "Iron shield (DEF 5) reduces 8 raw damage to 3 (7 -> 4)")
 
 		# Auto-spawn / switch / remove PetCompanion on Player via PetManager
 		_inv.add_item("slime_egg", 1)
@@ -1089,7 +1102,7 @@ func _test_gameplay_and_ui_integration() -> void:
 		arena.add_child(demon)
 		demon.setup_monster("arena_demon_boss")
 		await _wait_frames(1)
-		demon.take_hit(340, 1.0)
+		demon.take_hit(420, 1.0)
 		await _wait_frames(2)
 		_assert(killed.has("arena_demon_boss"), "Killing BossArenaDemon emits monster_killed('arena_demon_boss')")
 		_assert_eq(boss_vis[0], false, "Killing BossArenaDemon hides boss HP bar")
@@ -1189,7 +1202,7 @@ func _test_wave2_mode_and_combat_behaviors() -> void:
 		arena_world.queue_free()
 		await _wait_frames(3)
 
-	# 2) SurvivalWorld: 35s Day -> 35s Night (dual-edge horde) -> Dawn (+60 coins, +2 coal, +30 HP)
+	# 2) SurvivalWorld: 35s Day -> 35s Night (dual-edge horde) -> Dawn (+60 coins, +2 coal, +5 HP)
 	_reset_all_managers()
 	var ps_surv := _load_packed_scene("res://scenes/worlds/SurvivalWorld.tscn")
 	if ps_surv != null:
@@ -1201,7 +1214,7 @@ func _test_wave2_mode_and_combat_behaviors() -> void:
 		_assert(not players.is_empty(), "SurvivalWorld spawned player")
 		var p: Node = players[0] if not players.is_empty() else null
 		if p != null:
-			p.set("current_hp", 50)
+			p.set("current_hp", 1)
 		var coins_before: int = _inv.coins
 		var coal_before: int = _inv.count_item("coal")
 
@@ -1230,7 +1243,7 @@ func _test_wave2_mode_and_combat_behaviors() -> void:
 		_assert_eq(_inv.coins, coins_before + 60, "Dawn awards 60 * 1 coins")
 		_assert_eq(_inv.count_item("coal"), coal_before + 2, "Dawn awards coal x2")
 		if p != null:
-			_assert_eq(int(p.get("current_hp")), 80, "Dawn heals player +30 HP (50 -> 80)")
+			_assert_eq(int(p.get("current_hp")), 5, "Dawn heals 5-HP starter back to full (1 + 5 -> 5)")
 
 		surv_world.queue_free()
 		await _wait_frames(3)
@@ -1260,7 +1273,7 @@ func _test_wave2_mode_and_combat_behaviors() -> void:
 	var test_stage := Node2D.new()
 	root.add_child(test_stage)
 
-	# 4a) SpikeTrap deals 10 dmg to overlapping Monster and loses 5 durability (90 -> 85)
+	# 4a) SpikeTrap deals 10 dmg to overlapping green_slime (16 -> 6) and loses 5 durability (90 -> 85)
 	var ps_spike := _load_packed_scene("res://scenes/entities/SpikeTrap.tscn")
 	var ps_mob := _load_packed_scene("res://scenes/entities/Monster.tscn")
 	if ps_spike != null and ps_mob != null:
@@ -1272,13 +1285,13 @@ func _test_wave2_mode_and_combat_behaviors() -> void:
 		test_stage.add_child(mob)
 		mob.setup_monster("green_slime")
 		await _wait_frames(3)
-		_assert_eq(int(mob.get("current_hp")), 10, "SpikeTrap deals 10 damage to overlapping green_slime (20 -> 10)")
+		_assert_eq(int(mob.get("current_hp")), 6, "SpikeTrap deals 10 damage to overlapping green_slime (16 -> 6)")
 		_assert_eq(int(spike.get("current_hp")), 85, "SpikeTrap loses 5 durability on trigger (90 -> 85)")
 		spike.queue_free()
 		mob.queue_free()
 		await _wait_frames(2)
 
-	# 4b) ArrowTurret fires bolt that hits nearby grass_beetle (34 -> 20)
+	# 4b) ArrowTurret fires bolt that hits nearby grass_beetle (38 -> < 38)
 	var ps_turret := _load_packed_scene("res://scenes/entities/ArrowTurret.tscn")
 	if ps_turret != null and ps_mob != null:
 		var turret: Node2D = ps_turret.instantiate()
@@ -1290,12 +1303,12 @@ func _test_wave2_mode_and_combat_behaviors() -> void:
 		beetle.setup_monster("grass_beetle")
 		turret.set("_fire_timer", 0.0)
 		await _wait_frames(15)
-		_assert(int(beetle.get("current_hp")) < 34, "ArrowTurret pixel bolt hits nearby grass_beetle (hp=%d < 34)" % int(beetle.get("current_hp")))
+		_assert(int(beetle.get("current_hp")) < 38, "ArrowTurret pixel bolt hits nearby grass_beetle (hp=%d < 38)" % int(beetle.get("current_hp")))
 		turret.queue_free()
 		beetle.queue_free()
 		await _wait_frames(2)
 
-	# 4c) PetCompanion (pet_green_slime) attacks nearby monster AND heals injured owner
+	# 4c) PetCompanion (pet_green_slime) attacks nearby monster AND heals injured 5-HP owner (+1 HP)
 	var ps_player := _load_packed_scene("res://scenes/entities/Player.tscn")
 	var ps_pet := _load_packed_scene("res://scenes/entities/PetCompanion.tscn")
 	if ps_player != null and ps_pet != null and ps_mob != null:
@@ -1311,12 +1324,12 @@ func _test_wave2_mode_and_combat_behaviors() -> void:
 		target_m.setup_monster("grass_beetle")
 		pet_c.setup_pet("pet_green_slime", owner_p)
 		await _wait_frames(1)
-		owner_p.set("current_hp", 60)
+		owner_p.set("current_hp", 2)
 		pet_c.set("_attack_timer", 0.0)
 		pet_c.set("_heal_timer", 0.0)
 		await _wait_frames(3)
-		_assert(int(target_m.get("current_hp")) < 34, "PetCompanion auto-attacks nearby grass_beetle")
-		_assert(int(owner_p.get("current_hp")) > 60, "pet_green_slime heals injured owner (+2 HP)")
+		_assert(int(target_m.get("current_hp")) < 38, "PetCompanion auto-attacks nearby grass_beetle")
+		_assert(int(owner_p.get("current_hp")) > 2, "pet_green_slime heals injured owner (+1 HP: 2 -> 3)")
 		owner_p.queue_free()
 		pet_c.queue_free()
 		target_m.queue_free()
@@ -1371,7 +1384,7 @@ func _test_v1_authentic_features() -> void:
 	_assert_eq(_inv.get_equip_slot_item_id("body"), "copper_armor", "Body slot holds copper_armor")
 	_assert_eq(_inv.get_equip_slot_item_id("shield"), "copper_shield", "Shield slot holds copper_shield")
 	_assert_eq(_inv.get_equip_slot_item_id("ring"), "silver_ring", "Ring slot holds silver_ring")
-	_assert(_inv.get_total_defense() >= 10, "4-slot gear stacks total defense (%d >= 10)" % _inv.get_total_defense())
+	_assert(_inv.get_total_defense() >= 9, "4-slot gear stacks total defense (%d >= 9)" % _inv.get_total_defense())
 	_assert(_inv.get_max_hp_bonus() > 0, "4-slot gear adds max HP bonus")
 	_assert(_inv.get_max_stamina_bonus() > 0, "4-slot gear adds max Stamina bonus")
 	_assert(_inv.get_ring_hp_regen_interval() > 0.0, "Silver Ring enables passive HP regen")
@@ -1430,9 +1443,163 @@ func _test_v1_authentic_features() -> void:
 		rexy.setup_monster("rexy_boss")
 		await _wait_frames(2)
 		var hp0: int = int(rexy.get("current_hp"))
-		rexy.take_hit_detailed(18, 1.0, 215.0, true, 0, 0.0)
+		rexy.take_hit_detailed(18, 1.0, 0, 0.0, 215.0, true)
 		_assert(int(rexy.get("current_hp")) == hp0 - 18, "Rexy Boss takes detailed crit hit cleanly")
 		rexy.queue_free()
 		await _wait_frames(2)
+
+
+func _test_v2_pc_overhaul_features() -> void:
+	print("\n[14] v2.0 PC-First Overhaul Verification (8 Heroes, Diverse Unlocks, 5-HP Combat, Multi-Layer Maps)...")
+	_reset_all_managers()
+
+	# 1) Starter duo unlocked with authentic 5 HP; 6 other heroes locked
+	var ordered: Array = _data_reg.get_hero_list_ordered()
+	_assert_eq(ordered.size(), 8, "get_hero_list_ordered() returns 8 heroes")
+	_assert_eq(_hero.get_unlocked_count(), 2, "2 starter heroes unlocked initially")
+	_assert(_hero.is_unlocked("suit_man") and _hero.is_unlocked("nurse"), "suit_man & nurse unlocked at start")
+	_assert_eq(int(_data_reg.get_hero("suit_man").get("base_hp", 0)), 5, "suit_man base_hp == 5")
+	_assert_eq(int(_data_reg.get_hero("nurse").get("base_hp", 0)), 5, "nurse base_hp == 5")
+	_assert(not _hero.select_hero("ninja"), "Cannot select locked hero ninja")
+
+	# 2) Diverse Unlock Pathway A: Coin recruitment (cavemun - 180 coins)
+	var fail_buy: Dictionary = _hero.buy_hero_with_coins("cavemun")
+	_assert_eq(fail_buy.get("ok", true), false, "Cavemun coin recruitment fails when coins < 180")
+	_inv.add_coins(200)
+	var ok_buy: Dictionary = _hero.buy_hero_with_coins("cavemun")
+	_assert_eq(ok_buy.get("ok", false), true, "Cavemun coin recruitment succeeds with 180+ coins")
+	_assert(_hero.is_unlocked("cavemun"), "Cavemun unlocked via coins")
+	_assert_eq(_hero.get_active_hero_id(), "cavemun", "Cavemun auto-selected on recruitment")
+
+	# 3) Diverse Unlock Pathway B: Boss Kill -> Backstreet (rexy_boss) & Dark Knight (venom_king_boss)
+	_event_bus.monster_killed.emit("rexy_boss", Vector2.ZERO)
+	_assert(_hero.is_unlocked("backstreet"), "Backstreet unlocked by defeating rexy_boss")
+	_event_bus.monster_killed.emit("venom_king_boss", Vector2.ZERO)
+	_assert(_hero.is_unlocked("dark_knight"), "Dark Knight unlocked by defeating venom_king_boss")
+
+	# 4) Diverse Unlock Pathway C: Quest Completion -> Pirate (miffie_jelly)
+	_event_bus.quest_updated.emit("miffie_jelly", "completed")
+	_assert(_hero.is_unlocked("pirate"), "Pirate unlocked by completing miffie_jelly quest")
+
+	# 5) Diverse Unlock Pathway D: Treasure Chest Milestone -> Soldier (2 chests opened)
+	_event_bus.chest_opened.emit("free_reward")
+	_assert(not _hero.is_unlocked("soldier"), "Soldier still locked after 1 chest")
+	_event_bus.chest_opened.emit("silver")
+	_assert(_hero.is_unlocked("soldier"), "Soldier unlocked after 2nd chest opened")
+
+	# 6) Diverse Unlock Pathway E: Underground Secret Shrine -> Ninja
+	_event_bus.secret_area_discovered.emit("town_underground_shrine")
+	_assert(_hero.is_unlocked("ninja"), "Ninja unlocked by discovering Pixel Town underground shrine")
+	_assert_eq(_hero.get_unlocked_count(), 8, "All 8 heroes unlocked through diverse gameplay pathways")
+
+	# 7) Alternate Unlock Pathway F: Survival Token exchange -> Ninja (2 survival_token)
+	_hero.reset_heroes()
+	_inv.reset_to_starter()
+	_assert(not _hero.is_unlocked("ninja"), "Ninja locked after reset")
+	var tok_fail: Dictionary = _hero.unlock_hero_with_tokens("ninja")
+	_assert_eq(tok_fail.get("ok", true), false, "Ninja token exchange fails without 2 survival_token")
+	_inv.add_item("survival_token", 2)
+	var tok_ok: Dictionary = _hero.unlock_hero_with_tokens("ninja")
+	_assert_eq(tok_ok.get("ok", false), true, "Ninja unlocked via 2 survival_token exchange")
+	_assert_eq(_inv.count_item("survival_token"), 0, "2 survival_token deducted cleanly")
+
+	# 8) SaveManager v3 Hero Persistence Round-Trip
+	_hero.unlock_hero("dark_knight", "test_save")
+	_hero.select_hero("dark_knight")
+	_assert(_save_mgr.save_game(TEST_SAVE_PATH), "SaveManager v3 saves heroes state")
+	_hero.reset_heroes()
+	_assert_eq(_hero.get_active_hero_id(), "suit_man", "Reset restores suit_man")
+	_assert(_save_mgr.load_game(TEST_SAVE_PATH), "SaveManager v3 reloads heroes state")
+	_assert_eq(_hero.get_active_hero_id(), "dark_knight", "Active hero dark_knight restored")
+	_assert(_hero.is_unlocked("ninja") and _hero.is_unlocked("dark_knight"), "Unlocked heroes restored from save")
+	_save_mgr.delete_save(TEST_SAVE_PATH)
+
+	# 9) Dark Knight Poison Immunity + Hero HP Persistence Across Map Transitions
+	var ps_player := _load_packed_scene("res://scenes/entities/Player.tscn")
+	if ps_player != null:
+		var dk: Node = ps_player.instantiate()
+		root.add_child(dk)
+		await _wait_frames(2)
+		_assert_eq(int(dk.get("max_hp")), 12, "Dark Knight has 12 base max_hp")
+		dk.set("current_hp", 12)
+		dk.take_damage(5, 0.0, 5.0, false, false)
+		_assert_eq(int(dk.get("current_hp")), 10, "Dark Knight DEF 3 reduces 5 raw dmg to 2 (12 -> 10)")
+		_assert_eq(bool(dk.get("_is_poisoned")), false, "Dark Knight is completely immune to poison")
+		dk.queue_free()
+		await _wait_frames(2)
+
+	# Verify selecting Ninja in PixelTown & loading Grasslands preserves full 9/9 HP (no clobber to 5!)
+	_reset_all_managers()
+	_hero.unlock_hero("ninja", "verify")
+	var ps_main := _load_packed_scene("res://scenes/Main.tscn")
+	if ps_main != null:
+		var main_n: Node = ps_main.instantiate()
+		root.add_child(main_n)
+		await _wait_frames(3)
+		_hero.select_hero("ninja")
+		await _wait_frames(2)
+		main_n.load_map("grasslands")
+		await _wait_frames(3)
+		var live_p: Node = get_first_node_in_group("player")
+		_assert(live_p != null, "Grasslands spawned Ninja player")
+		if live_p != null:
+			_assert_eq(int(live_p.get("max_hp")), 9, "Ninja has 9 max_hp in Grasslands")
+			_assert_eq(int(live_p.get("current_hp")), 9, "Ninja preserves full 9/9 HP across map transition")
+		main_n.queue_free()
+		await _wait_frames(3)
+
+	# 10) HeroSelectModal.tscn opens and closes cleanly
+	var ps_hm := _load_packed_scene("res://scenes/ui/HeroSelectModal.tscn")
+	if ps_hm != null:
+		var hm: Control = ps_hm.instantiate()
+		root.add_child(hm)
+		await _wait_frames(2)
+		hm.open_modal()
+		_assert(hm.is_open(), "HeroSelectModal opens cleanly")
+		hm.close_modal()
+		_assert(not hm.is_open(), "HeroSelectModal closes cleanly")
+		hm.queue_free()
+		await _wait_frames(2)
+
+	# 11) Multi-Layer Vertical Map Geometry & Hazards Verification
+	_reset_all_managers()
+	var ps_town := _load_packed_scene("res://scenes/worlds/PixelTown.tscn")
+	if ps_town != null:
+		var tw: Node = ps_town.instantiate()
+		root.add_child(tw)
+		await _wait_frames(2)
+		_assert(int(tw.get("cam_limit_bottom")) >= 440, "PixelTown extends vertically for underground chamber")
+		var has_secret_wall: bool = false
+		for n in get_nodes_in_group("resources"):
+			if String(n.get("resource_type")) == "cracked_wall":
+				has_secret_wall = true
+		_assert(has_secret_wall, "PixelTown spawns breakable East cracked stone wall")
+		tw.queue_free()
+		await _wait_frames(2)
+
+	var ps_grass := _load_packed_scene("res://scenes/worlds/Grasslands.tscn")
+	if ps_grass != null:
+		var gw: Node = ps_grass.instantiate()
+		root.add_child(gw)
+		await _wait_frames(2)
+		_assert(int(gw.get("cam_limit_bottom")) >= 440, "Grasslands extends vertically for underground mine")
+		_assert(int(gw.get("cam_limit_top")) <= -150, "Grasslands extends upward for sky canopy ruins")
+		var has_pot: bool = false
+		for n in get_nodes_in_group("resources"):
+			if String(n.get("resource_type")) == "pot":
+				has_pot = true
+		_assert(has_pot, "Grasslands spawns breakable ceramic pots")
+		gw.queue_free()
+		await _wait_frames(2)
+
+	var ps_dark := _load_packed_scene("res://scenes/worlds/Darklands.tscn")
+	if ps_dark != null:
+		var dw: Node = ps_dark.instantiate()
+		root.add_child(dw)
+		await _wait_frames(2)
+		_assert(int(dw.get("cam_limit_bottom")) >= 440, "Darklands extends vertically for underground venom crypt")
+		dw.queue_free()
+		await _wait_frames(2)
+
 
 

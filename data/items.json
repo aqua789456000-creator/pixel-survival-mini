@@ -154,96 +154,97 @@
     "name": "木盾",
     "category": "armor",
     "equip_slot": "shield",
-    "defense": 3,
-    "max_hp_bonus": 10,
+    "defense": 1,
+    "max_hp_bonus": 1,
     "stack_max": 1,
     "buy_price": 0,
     "sell_price": 25,
     "icon": "res://assets/sprites/icon_wood_shield.png",
-    "description": "镶有甲虫壳的圆木盾，装备到盾牌槽提供 +3 防御、+10 生命（木头 + 甲虫壳）。"
+    "description": "原版经典圆木盾！装备到盾牌槽提供 +1 防御、+1 生命，轻松格挡史莱姆（木头 + 甲虫壳）。"
   },
   "copper_shield": {
     "id": "copper_shield",
     "name": "铜盾",
     "category": "armor",
     "equip_slot": "shield",
-    "defense": 5,
-    "max_hp_bonus": 15,
+    "defense": 4,
+    "max_hp_bonus": 1,
     "max_stamina_bonus": 1,
     "stack_max": 1,
     "buy_price": 0,
     "sell_price": 48,
     "icon": "res://assets/sprites/icon_copper_shield.png",
-    "description": "纯铜打造的圆盾，+5 防御、+15 生命、+1 耐力上限（木盾 + 铜锭）。"
+    "description": "纯铜圆盾！+4 防御、+1 生命、+1 耐力上限，可正面硬扛木乃伊与毒液史莱姆（木盾 + 铜锭）。"
   },
   "iron_shield": {
     "id": "iron_shield",
     "name": "铁盾",
     "category": "armor",
     "equip_slot": "shield",
-    "defense": 7,
-    "max_hp_bonus": 25,
+    "defense": 5,
+    "max_hp_bonus": 2,
     "max_stamina_bonus": 1,
     "stack_max": 1,
     "buy_price": 0,
     "sell_price": 75,
     "icon": "res://assets/sprites/icon_iron_shield.png",
-    "description": "熔炉铁锭锻造的重盾，+7 防御、+25 生命、+1 耐力上限（木盾 + 铁锭）。"
+    "description": "熔炉重盾！+5 防御、+2 生命、+1 耐力上限，挑战 Boss 必带神盾（木盾 + 铁锭）。"
   },
   "wood_helmet": {
     "id": "wood_helmet",
     "name": "木头盔",
     "category": "armor",
     "equip_slot": "helmet",
-    "defense": 2,
-    "max_hp_bonus": 10,
+    "defense": 0,
+    "max_hp_bonus": 1,
     "max_stamina_bonus": 1,
     "stack_max": 1,
     "buy_price": 0,
     "sell_price": 20,
     "icon": "res://assets/sprites/icon_wood_helmet.png",
-    "description": "戴在头上的原木盔，+2 防御、+10 生命、+1 耐力（木头 + 骨头，或击败火灵/木乃伊掉落）。"
+    "description": "原版原木盔！+1 生命、+1 耐力上限（木头 + 骨头，或击败火灵/木乃伊掉落）。"
   },
   "wood_armor": {
     "id": "wood_armor",
     "name": "木护甲",
     "category": "armor",
     "equip_slot": "body",
-    "defense": 3,
-    "max_hp_bonus": 15,
+    "defense": 2,
+    "max_hp_bonus": 2,
     "stack_max": 1,
     "buy_price": 0,
     "sell_price": 25,
     "icon": "res://assets/sprites/icon_wood_armor.png",
-    "description": "轻便木质胸甲，+3 防御、+15 生命（木墙 + 木头，或火灵掉落）。"
+    "description": "原版木质胸甲！+2 防御、+2 生命，配木盾即可无伤格挡草原小怪（木墙 + 木头）。"
   },
   "copper_armor": {
     "id": "copper_armor",
     "name": "铜护甲",
     "category": "armor",
     "equip_slot": "body",
-    "defense": 6,
-    "max_hp_bonus": 25,
+    "defense": 4,
+    "max_hp_bonus": 4,
     "max_stamina_bonus": 1,
     "stack_max": 1,
     "buy_price": 0,
     "sell_price": 65,
     "icon": "res://assets/sprites/icon_copper_armor.png",
-    "description": "纯铜板甲，+6 防御、+25 生命、+1 耐力（木护甲 + 铜锭）。"
+    "description": "纯铜板甲！+4 防御、+4 生命、+1 耐力上限（木护甲 + 铜锭）。"
   },
   "silver_ring": {
     "id": "silver_ring",
     "name": "回血银戒",
     "category": "armor",
     "equip_slot": "ring",
-    "defense": 2,
-    "attack_bonus": 2,
-    "hp_regen_sec": 4.0,
+    "defense": 1,
+    "attack_bonus": 1,
+    "max_hp_bonus": 1,
+    "hp_regen_sec": 8.0,
     "stack_max": 1,
     "buy_price": 0,
     "sell_price": 85,
     "icon": "res://assets/sprites/icon_silver_ring.png",
-    "description": "原版经典魔法银戒！+2 攻击、+2 防御，并每 4 秒自动回复 3 点生命（铜锭 + 铁锭）。"
+    "description": "原版经典魔法银戒！+1 攻击、+1 防御、+1 生命，每 8 秒自动回复 1 点生命（铜锭 + 铁锭）。"
   },
   "wood": {
     "id": "wood",
@@ -419,23 +420,23 @@
     "id": "hp_potion",
     "name": "小红药",
     "category": "consumable",
-    "heal_amount": 35,
+    "heal_amount": 5,
     "stack_max": 99,
     "buy_price": 25,
     "sell_price": 10,
     "icon": "res://assets/sprites/icon_hp_potion.png",
-    "description": "立即恢复 35 点生命值。"
+    "description": "原版经典生命药水！立即恢复 5 点生命值（初始 5 血可直接回满）。"
   },
   "pretzel": {
     "id": "pretzel",
     "name": "蝴蝶脆饼",
     "category": "consumable",
-    "heal_amount": 50,
+    "heal_amount": 8,
     "stack_max": 99,
     "buy_price": 0,
     "sell_price": 25,
     "icon": "res://assets/sprites/icon_pretzel.png",
-    "description": "香脆可口的椒盐卷饼！交给熔炉守门人可全开3座熔炉，直接吃也能回50血（蜜虫 + 草药）。"
+    "description": "香脆可口的椒盐卷饼！交给熔炉守门人可全开3座熔炉，直接吃也能回 8 点生命（蜜虫 + 草药）。"
   },
   "slime_egg": {
     "id": "slime_egg",

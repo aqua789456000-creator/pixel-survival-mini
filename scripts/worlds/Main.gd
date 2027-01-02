@@ -1,6 +1,6 @@
 extends Node2D
-## Root scene assembler: manages WorldContainer, 7 UI overlays on CanvasLayer (incl. WorldSelectModal),
-## 5-map switching, modal state, Android Back navigation, and hotkeys.
+## Root scene assembler: manages WorldContainer, 8 UI overlays on CanvasLayer (incl. HeroSelectModal & WorldSelectModal),
+## 5-map switching, modal state, PC keyboard shortcuts (C/I/P/F/M/H/ESC), and Android Back navigation.
 
 const MAP_SCENES: Dictionary = {
 	"pixel_town": "res://scenes/worlds/PixelTown.tscn",
@@ -12,6 +12,7 @@ const MAP_SCENES: Dictionary = {
 
 const HUD_SCENE_PATH: String = "res://scenes/ui/HUD.tscn"
 const TOUCH_SCENE_PATH: String = "res://scenes/ui/TouchControls.tscn"
+const HERO_MODAL_SCENE_PATH: String = "res://scenes/ui/HeroSelectModal.tscn"
 const INV_MODAL_SCENE_PATH: String = "res://scenes/ui/InventoryCraftModal.tscn"
 const NPC_MODAL_SCENE_PATH: String = "res://scenes/ui/NpcDialogModal.tscn"
 const SMELT_PET_MODAL_SCENE_PATH: String = "res://scenes/ui/SmeltPetModal.tscn"
@@ -25,6 +26,7 @@ var _world_container: Node2D = null
 var _ui_layer: CanvasLayer = null
 var _hud: Control = null
 var _touch_controls: Control = null
+var _hero_modal: Control = null
 var _inv_modal: Control = null
 var _npc_modal: Control = null
 var _smelt_pet_modal: Control = null
@@ -63,11 +65,8 @@ func _notification(what: int) -> void:
 		SaveManager.save_game()
 		get_tree().quit()
 	elif what == NOTIFICATION_WM_GO_BACK_REQUEST:
-		if _is_modal_visible(_inv_modal) or _is_modal_visible(_npc_modal) or _is_modal_visible(_smelt_pet_modal) or _is_modal_visible(_world_select_modal):
-			_close_modal_safe(_inv_modal)
-			_close_modal_safe(_npc_modal)
-			_close_modal_safe(_smelt_pet_modal)
-			_close_modal_safe(_world_select_modal)
+		if _any_non_pause_modal_open():
+			_close_non_pause_modals()
 			_sync_modal_meta()
 		else:
 			_toggle_pause_menu()
@@ -82,11 +81,14 @@ func _exit_tree() -> void:
 		EventBus.smelt_modal_requested.disconnect(_on_smelt_modal_requested)
 	if EventBus.world_selector_requested.is_connected(_on_world_selector_requested):
 		EventBus.world_selector_requested.disconnect(_on_world_selector_requested)
+	if EventBus.hero_modal_requested.is_connected(_toggle_hero_modal):
+		EventBus.hero_modal_requested.disconnect(_toggle_hero_modal)
 
 
 func _mount_ui_scenes() -> void:
 	_hud = _instantiate_ui(HUD_SCENE_PATH, "HUD")
 	_touch_controls = _instantiate_ui(TOUCH_SCENE_PATH, "TouchControls")
+	_hero_modal = _instantiate_ui(HERO_MODAL_SCENE_PATH, "HeroSelectModal")
 	_inv_modal = _instantiate_ui(INV_MODAL_SCENE_PATH, "InventoryCraftModal")
 	_npc_modal = _instantiate_ui(NPC_MODAL_SCENE_PATH, "NpcDialogModal")
 	_smelt_pet_modal = _instantiate_ui(SMELT_PET_MODAL_SCENE_PATH, "SmeltPetModal")
@@ -94,6 +96,8 @@ func _mount_ui_scenes() -> void:
 	_pause_menu = _instantiate_ui(PAUSE_MENU_SCENE_PATH, "PauseMenu")
 
 	if is_instance_valid(_hud):
+		if _hud.has_signal("hero_button_pressed"):
+			_hud.hero_button_pressed.connect(_toggle_hero_modal)
 		if _hud.has_signal("inventory_button_pressed"):
 			_hud.inventory_button_pressed.connect(_toggle_inventory_modal)
 		if _hud.has_signal("smelt_pet_button_pressed"):
@@ -107,7 +111,7 @@ func _mount_ui_scenes() -> void:
 		if is_instance_valid(_touch_controls) and _touch_controls.has_method("is_touch_enabled") and _hud.has_method("set_touch_indicator"):
 			_hud.set_touch_indicator(bool(_touch_controls.is_touch_enabled()))
 
-	for modal in [_inv_modal, _npc_modal, _smelt_pet_modal, _world_select_modal, _pause_menu]:
+	for modal in [_hero_modal, _inv_modal, _npc_modal, _smelt_pet_modal, _world_select_modal, _pause_menu]:
 		if is_instance_valid(modal):
 			if modal.has_signal("modal_opened"):
 				modal.modal_opened.connect(_on_any_modal_opened.bind(modal))
@@ -142,17 +146,15 @@ func _connect_signals() -> void:
 	EventBus.combo_book_opened.connect(_on_combo_book_opened)
 	EventBus.smelt_modal_requested.connect(_on_smelt_modal_requested)
 	EventBus.world_selector_requested.connect(_on_world_selector_requested)
+	EventBus.hero_modal_requested.connect(_toggle_hero_modal)
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause"):
 		get_viewport().set_input_as_handled()
 		AudioManager.play_sfx("sfx_ui_click")
-		if _is_modal_visible(_inv_modal) or _is_modal_visible(_npc_modal) or _is_modal_visible(_smelt_pet_modal) or _is_modal_visible(_world_select_modal):
-			_close_modal_safe(_inv_modal)
-			_close_modal_safe(_npc_modal)
-			_close_modal_safe(_smelt_pet_modal)
-			_close_modal_safe(_world_select_modal)
+		if _any_non_pause_modal_open():
+			_close_non_pause_modals()
 			_sync_modal_meta()
 		elif _is_modal_visible(_pause_menu):
 			_close_modal_safe(_pause_menu)
@@ -172,12 +174,34 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	if event is InputEventKey:
 		var kev := event as InputEventKey
-		if kev.pressed and not kev.echo and kev.physical_keycode == KEY_P:
-			if not _is_modal_visible(_pause_menu):
-				get_viewport().set_input_as_handled()
-				AudioManager.play_sfx("sfx_ui_click")
-				_toggle_smelt_pet_modal("smelt")
-			return
+		if kev.pressed and not kev.echo:
+			if kev.physical_keycode == KEY_C:
+				if not _is_modal_visible(_pause_menu):
+					get_viewport().set_input_as_handled()
+					AudioManager.play_sfx("sfx_ui_click")
+					_toggle_hero_modal()
+				return
+			elif kev.physical_keycode == KEY_P:
+				if not _is_modal_visible(_pause_menu):
+					get_viewport().set_input_as_handled()
+					AudioManager.play_sfx("sfx_ui_click")
+					_toggle_smelt_pet_modal("smelt")
+				return
+			elif kev.physical_keycode == KEY_F:
+				if not _any_modal_open():
+					get_viewport().set_input_as_handled()
+					AudioManager.play_sfx("sfx_ui_click")
+					EventBus.set_auto_attack(not EventBus.auto_attack_enabled)
+				return
+			elif kev.physical_keycode == KEY_M:
+				if not _is_modal_visible(_pause_menu):
+					get_viewport().set_input_as_handled()
+					AudioManager.play_sfx("sfx_ui_click")
+					if current_map_id == "pixel_town":
+						_on_world_selector_requested()
+					else:
+						EventBus.toast_requested.emit("请在像素镇打开选图面板，或按 H 立即回城！")
+				return
 
 	if event.is_action_pressed("return_town"):
 		if _any_modal_open():
@@ -225,6 +249,16 @@ func load_map(map_id: String) -> void:
 
 	if is_instance_valid(_hud) and _hud.has_method("set_map_name"):
 		_hud.set_map_name(target_id)
+
+
+func _toggle_hero_modal() -> void:
+	if _is_modal_visible(_hero_modal):
+		_close_modal_safe(_hero_modal)
+	else:
+		_close_all_modals()
+		if is_instance_valid(_hero_modal) and _hero_modal.has_method("open_modal"):
+			_hero_modal.open_modal()
+	_sync_modal_meta()
 
 
 func _toggle_inventory_modal() -> void:
@@ -282,17 +316,32 @@ func _on_world_selector_requested() -> void:
 
 
 func _on_any_modal_opened(opened_modal: Control) -> void:
-	for m in [_inv_modal, _npc_modal, _smelt_pet_modal, _world_select_modal, _pause_menu]:
+	for m in [_hero_modal, _inv_modal, _npc_modal, _smelt_pet_modal, _world_select_modal, _pause_menu]:
 		if m != opened_modal and _is_modal_visible(m):
 			_close_modal_safe(m)
 	_sync_modal_meta()
 
 
-func _close_all_modals() -> void:
+func _any_non_pause_modal_open() -> bool:
+	return (
+		_is_modal_visible(_hero_modal)
+		or _is_modal_visible(_inv_modal)
+		or _is_modal_visible(_npc_modal)
+		or _is_modal_visible(_smelt_pet_modal)
+		or _is_modal_visible(_world_select_modal)
+	)
+
+
+func _close_non_pause_modals() -> void:
+	_close_modal_safe(_hero_modal)
 	_close_modal_safe(_inv_modal)
 	_close_modal_safe(_npc_modal)
 	_close_modal_safe(_smelt_pet_modal)
 	_close_modal_safe(_world_select_modal)
+
+
+func _close_all_modals() -> void:
+	_close_non_pause_modals()
 	_close_modal_safe(_pause_menu)
 	_sync_modal_meta()
 
@@ -307,13 +356,7 @@ func _is_modal_visible(modal: Control) -> bool:
 
 
 func _any_modal_open() -> bool:
-	return (
-		_is_modal_visible(_inv_modal)
-		or _is_modal_visible(_npc_modal)
-		or _is_modal_visible(_smelt_pet_modal)
-		or _is_modal_visible(_world_select_modal)
-		or _is_modal_visible(_pause_menu)
-	)
+	return _any_non_pause_modal_open() or _is_modal_visible(_pause_menu)
 
 
 func _sync_modal_meta() -> void:

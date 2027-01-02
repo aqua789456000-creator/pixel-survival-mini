@@ -134,6 +134,25 @@ EXPECTED_SPRITES: list[tuple[str, int, int, int]] = [
     ("mob_fira_sheet.png", 128, 32, 4),
     ("mob_mummy_sheet.png", 128, 32, 4),
     ("boss_rexy_sheet.png", 256, 64, 4),
+    # --- v2.0 PC-First Overhaul: 16 new PNGs (Total = 109) ---
+    # 8 Distinct Playable Hero Sprite Sheets (128x32, 4 frames)
+    ("hero_suit_man_sheet.png", 128, 32, 4),
+    ("hero_nurse_sheet.png", 128, 32, 4),
+    ("hero_cavemun_sheet.png", 128, 32, 4),
+    ("hero_backstreet_sheet.png", 128, 32, 4),
+    ("hero_pirate_sheet.png", 128, 32, 4),
+    ("hero_soldier_sheet.png", 128, 32, 4),
+    ("hero_dark_knight_sheet.png", 128, 32, 4),
+    ("hero_ninja_sheet.png", 128, 32, 4),
+    # 8 Multi-Layer Map Tiles & Interactive Props
+    ("tile_cave_stone.png", 16, 16, 1),
+    ("tile_cave_bg.png", 16, 16, 1),
+    ("tile_bridge_wood.png", 16, 16, 1),
+    ("prop_pot.png", 16, 16, 1),
+    ("prop_stone_trap.png", 24, 24, 1),
+    ("prop_cracked_wall.png", 24, 48, 1),
+    ("prop_hero_shrine.png", 32, 40, 1),
+    ("prop_ninja_shrine.png", 32, 40, 1),
 ]
 
 EXPECTED_AUDIO: list[str] = [
@@ -170,7 +189,7 @@ def verify_sprites() -> tuple[list[str], list[str], int]:
     warnings: list[str] = []
     passed = 0
 
-    assert len(EXPECTED_SPRITES) == 93, f"Expected 93 sprites in contract, got {len(EXPECTED_SPRITES)}"
+    assert len(EXPECTED_SPRITES) == 109, f"Expected 109 sprites in contract, got {len(EXPECTED_SPRITES)}"
 
     for filename, exp_w, exp_h, frames in EXPECTED_SPRITES:
         path = SPRITES_DIR / filename
@@ -394,11 +413,25 @@ def verify_tools_and_data_refs() -> tuple[list[str], list[str]]:
                 if not disk_path.is_file():
                     errors.append(f"[DATA REF MISSING] pets.json[{pet_id}].sprite_sheet -> {sheet_res}")
 
+    heroes_path = DATA_DIR / "heroes.json"
+    if not heroes_path.is_file():
+        errors.append("[DATA MISSING] data/heroes.json does not exist")
+    else:
+        heroes = json.loads(heroes_path.read_text(encoding="utf-8"))
+        if len(heroes) < 8:
+            errors.append(f"[DATA INVALID] data/heroes.json has {len(heroes)} heroes (expected >= 8)")
+        for hero_id, hero_def in heroes.items():
+            sheet_res = hero_def.get("sprite_sheet", "")
+            if sheet_res.startswith("res://"):
+                disk_path = PROJECT_ROOT / sheet_res[len("res://") :]
+                if not disk_path.is_file():
+                    errors.append(f"[DATA REF MISSING] heroes.json[{hero_id}].sprite_sheet -> {sheet_res}")
+
     return errors, warnings
 
 
 def main() -> int:
-    print("=== Pixel Survival Mini: Asset & Audio Verification (Wave 1 + Wave 2) ===")
+    print("=== Pixel Survival Mini: Asset & Audio Verification (Wave 1 + Wave 2 + v2.0 PC) ===")
     s_err, s_warn, s_pass = verify_sprites()
     a_err, a_warn, a_pass = verify_audio()
     t_err, t_warn = verify_tools_and_data_refs()

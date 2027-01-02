@@ -74,6 +74,9 @@ func hit_by_tool(tool_type: String, power: int, hit_from_x: float = 0.0) -> void
 	elif resource_type == "poison_tree":
 		spark_a = Color("#b55088")
 		spark_b = Color("#63c74d")
+	elif resource_type == "pot":
+		spark_a = Color("#d77643")
+		spark_b = Color("#ead4aa")
 	EntityVFX.spawn_hit_sparks(
 		get_parent(),
 		global_position + Vector2(0.0, -_sprite_height * 0.48),
@@ -102,6 +105,8 @@ func hit_by_tool(tool_type: String, power: int, hit_from_x: float = 0.0) -> void
 			115.0
 		)
 		EventBus.camera_shake_requested.emit(2.6, 0.10)
+		if resource_type == "pot":
+			InventoryManager.add_coins(randi_range(3, 8))
 		_on_depleted()
 
 
@@ -174,6 +179,11 @@ func _apply_resource_def() -> void:
 			sprite_w = 16
 			sprite_h = 16
 			fallback_color = Color(0.32, 0.78, 0.36, 1.0)
+			col_size = Vector2(18.0, 16.0)
+		"pot":
+			sprite_w = 16
+			sprite_h = 16
+			fallback_color = Color(0.78, 0.44, 0.24, 1.0)
 			col_size = Vector2(18.0, 16.0)
 
 	_sprite_height = float(sprite_h)

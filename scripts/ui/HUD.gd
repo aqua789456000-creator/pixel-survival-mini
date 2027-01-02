@@ -8,6 +8,7 @@ extends Control
 
 const PixelTheme = preload("res://scripts/ui/PixelTheme.gd")
 
+signal hero_button_pressed()
 signal inventory_button_pressed()
 signal smelt_pet_button_pressed()
 signal pause_button_pressed()
@@ -19,6 +20,8 @@ const TOAST_DURATION: float = 2.4
 const STATUS_BAR_W: float = 236.0
 const BOSS_BAR_W: float = 440.0
 
+var _hero_portrait: TextureRect = null
+var _hero_name_label: Label = null
 var _hp_fill: ColorRect = null
 var _hp_label: Label = null
 var _mp_fill: ColorRect = null
@@ -61,10 +64,10 @@ var _toasts: Array[Dictionary] = []
 var _damage_vignette: ColorRect = null
 var _damage_flash_alpha: float = 0.0
 
-var _current_hp: int = 100
-var _max_hp: int = 100
-var _current_mp: int = 20
-var _max_mp: int = 20
+var _current_hp: int = 5
+var _max_hp: int = 5
+var _current_mp: int = 5
+var _max_mp: int = 5
 var _current_sta: float = 5.0
 var _max_sta: int = 5
 
@@ -93,12 +96,19 @@ func _ready() -> void:
 	EventBus.item_picked_up.connect(_on_item_picked_up)
 	EventBus.pet_changed.connect(_on_pet_changed)
 	EventBus.egg_hatched.connect(_on_pet_changed)
+	EventBus.hero_changed.connect(_on_hero_changed)
+	EventBus.hero_unlocked.connect(_on_hero_changed)
 	EventBus.arena_status_changed.connect(_on_arena_status_changed)
 	EventBus.survival_status_changed.connect(_on_survival_status_changed)
 	EventBus.time_of_day_changed.connect(_on_time_of_day_changed)
 	EventBus.auto_attack_changed.connect(_on_auto_attack_changed)
 
-	_current_hp = SaveManager.player_hp if SaveManager.player_hp > 0 else 100
+	_max_hp = HeroManager.get_active_base_hp() + InventoryManager.get_max_hp_bonus()
+	_current_hp = clampi(SaveManager.player_hp, 1, _max_hp) if SaveManager.player_hp > 0 else _max_hp
+	_max_mp = HeroManager.get_active_base_mp()
+	_current_mp = _max_mp
+	_max_sta = HeroManager.get_active_base_stamina() + InventoryManager.get_max_stamina_bonus()
+	_current_sta = float(_max_sta)
 	_refresh_all()
 
 
@@ -119,6 +129,8 @@ func _exit_tree() -> void:
 		[EventBus.item_picked_up, _on_item_picked_up],
 		[EventBus.pet_changed, _on_pet_changed],
 		[EventBus.egg_hatched, _on_pet_changed],
+		[EventBus.hero_changed, _on_hero_changed],
+		[EventBus.hero_unlocked, _on_hero_changed],
 		[EventBus.arena_status_changed, _on_arena_status_changed],
 		[EventBus.survival_status_changed, _on_survival_status_changed],
 		[EventBus.time_of_day_changed, _on_time_of_day_changed],
@@ -170,6 +182,44 @@ func _build_top_left_status() -> void:
 	vbox.add_theme_constant_override("separation", 5)
 	vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_child(vbox)
+
+	# Row 0: Active Hero Portrait & Name Badge
+	var hero_row := HBoxContainer.new()
+	hero_row.add_theme_constant_override("separation", 8)
+	hero_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vbox.add_child(hero_row)
+
+	var pframe := Panel.new()
+	pframe.custom_minimum_size = Vector2(32.0, 32.0)
+	pframe.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pframe.add_theme_stylebox_override("panel", PixelTheme.make_panel_style(Color("#12101e"), PixelTheme.COL_GOLD, 2, 0, 0))
+	hero_row.add_child(pframe)
+
+	_hero_portrait = TextureRect.new()
+	_hero_portrait.position = Vector2(2.0, 2.0)
+	_hero_portrait.size = Vector2(28.0, 28.0)
+	_hero_portrait.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_hero_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_hero_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_hero_portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pframe.add_child(_hero_portrait)
+
+	_hero_name_label = Label.new()
+	_hero_name_label.text = "西装男 (2/8)"
+	_hero_name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	PixelTheme.style_label(_hero_name_label, 17, PixelTheme.COL_GOLD, 3)
+	_hero_name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hero_row.add_child(_hero_name_label)
+
+	var btn_swap_hero := Button.new()
+	btn_swap_hero.text = "换人[C]"
+	btn_swap_hero.custom_minimum_size = Vector2(78.0, 28.0)
+	PixelTheme.style_button(btn_swap_hero, PixelTheme.COL_CYAN, 14, Color("#1d3e52"))
+	btn_swap_hero.pressed.connect(func() -> void:
+		AudioManager.play_sfx("sfx_ui_click")
+		hero_button_pressed.emit()
+	)
+	hero_row.add_child(btn_swap_hero)
 
 	# Row 1: HP Bar (Red) + Poison Badge
 	var hp_row := HBoxContainer.new()
@@ -296,7 +346,7 @@ func _build_top_left_status() -> void:
 	vbox.add_child(info_row)
 
 	_stats_label = Label.new()
-	_stats_label.text = "ATK:6  DEF:0"
+	_stats_label.text = "ATK:4  DEF:0"
 	PixelTheme.style_label(_stats_label, 16, PixelTheme.COL_CYAN, 2)
 	_stats_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	info_row.add_child(_stats_label)
@@ -317,14 +367,13 @@ func _build_top_left_status() -> void:
 
 
 func _build_top_center_stack() -> void:
-	# Anchor top-wide so clock, boss bar, mode banner & toasts stay dead-center on ANY aspect ratio (16:9 or 20:9!)
 	var top_center := VBoxContainer.new()
 	top_center.anchor_left = 0.5
 	top_center.anchor_right = 0.5
 	top_center.anchor_top = 0.0
 	top_center.anchor_bottom = 0.0
-	top_center.offset_left = -250.0
-	top_center.offset_right = 250.0
+	top_center.offset_left = -245.0
+	top_center.offset_right = 245.0
 	top_center.offset_top = 12.0
 	top_center.offset_bottom = 260.0
 	top_center.add_theme_constant_override("separation", 6)
@@ -423,7 +472,7 @@ func _build_top_right_actions() -> void:
 	row.anchor_right = 1.0
 	row.anchor_top = 0.0
 	row.anchor_bottom = 0.0
-	row.offset_left = -468.0
+	row.offset_left = -520.0
 	row.offset_right = -14.0
 	row.offset_top = 12.0
 	row.offset_bottom = 58.0
@@ -432,10 +481,20 @@ func _build_top_right_actions() -> void:
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(row)
 
+	var btn_hero := Button.new()
+	btn_hero.text = "人物(C)"
+	btn_hero.custom_minimum_size = Vector2(80.0, 42.0)
+	PixelTheme.style_button(btn_hero, PixelTheme.COL_CYAN, 16, Color("#1f455c"))
+	btn_hero.pressed.connect(func() -> void:
+		AudioManager.play_sfx("sfx_ui_click")
+		hero_button_pressed.emit()
+	)
+	row.add_child(btn_hero)
+
 	var btn_inv := Button.new()
-	btn_inv.text = "背包"
-	btn_inv.custom_minimum_size = Vector2(68.0, 44.0)
-	PixelTheme.style_button(btn_inv, PixelTheme.COL_GOLD, 17, Color("#3a3352"))
+	btn_inv.text = "背包(I)"
+	btn_inv.custom_minimum_size = Vector2(80.0, 42.0)
+	PixelTheme.style_button(btn_inv, PixelTheme.COL_GOLD, 16, Color("#3a3352"))
 	btn_inv.pressed.connect(func() -> void:
 		AudioManager.play_sfx("sfx_ui_click")
 		inventory_button_pressed.emit()
@@ -443,9 +502,9 @@ func _build_top_right_actions() -> void:
 	row.add_child(btn_inv)
 
 	var btn_smelt := Button.new()
-	btn_smelt.text = "炉/宠"
-	btn_smelt.custom_minimum_size = Vector2(74.0, 44.0)
-	PixelTheme.style_button(btn_smelt, PixelTheme.COL_POISON, 17, Color("#3a284a"))
+	btn_smelt.text = "炉宠(P)"
+	btn_smelt.custom_minimum_size = Vector2(80.0, 42.0)
+	PixelTheme.style_button(btn_smelt, PixelTheme.COL_POISON, 16, Color("#3a284a"))
 	btn_smelt.pressed.connect(func() -> void:
 		AudioManager.play_sfx("sfx_ui_click")
 		smelt_pet_button_pressed.emit()
@@ -453,9 +512,9 @@ func _build_top_right_actions() -> void:
 	row.add_child(btn_smelt)
 
 	_btn_auto = Button.new()
-	_btn_auto.text = "AUTO"
-	_btn_auto.custom_minimum_size = Vector2(74.0, 44.0)
-	PixelTheme.style_button(_btn_auto, PixelTheme.COL_BORDER_LIGHT, 16)
+	_btn_auto.text = "自动(F)"
+	_btn_auto.custom_minimum_size = Vector2(80.0, 42.0)
+	PixelTheme.style_button(_btn_auto, PixelTheme.COL_BORDER_LIGHT, 15)
 	_btn_auto.pressed.connect(func() -> void:
 		AudioManager.play_sfx("sfx_ui_click")
 		EventBus.set_auto_attack(not EventBus.auto_attack_enabled)
@@ -463,9 +522,9 @@ func _build_top_right_actions() -> void:
 	row.add_child(_btn_auto)
 
 	_btn_bomb_or_world = Button.new()
-	_btn_bomb_or_world.text = "传送"
-	_btn_bomb_or_world.custom_minimum_size = Vector2(76.0, 44.0)
-	PixelTheme.style_button(_btn_bomb_or_world, PixelTheme.COL_CYAN, 17, Color("#22485c"))
+	_btn_bomb_or_world.text = "选图(M)"
+	_btn_bomb_or_world.custom_minimum_size = Vector2(84.0, 42.0)
+	PixelTheme.style_button(_btn_bomb_or_world, PixelTheme.COL_CYAN, 15, Color("#22485c"))
 	_btn_bomb_or_world.pressed.connect(func() -> void:
 		AudioManager.play_sfx("sfx_ui_click")
 		if _current_map_id == "pixel_town":
@@ -477,8 +536,8 @@ func _build_top_right_actions() -> void:
 
 	var btn_menu := Button.new()
 	btn_menu.text = "菜单"
-	btn_menu.custom_minimum_size = Vector2(68.0, 44.0)
-	PixelTheme.style_button(btn_menu, PixelTheme.COL_BORDER_LIGHT, 17)
+	btn_menu.custom_minimum_size = Vector2(62.0, 42.0)
+	PixelTheme.style_button(btn_menu, PixelTheme.COL_BORDER_LIGHT, 16)
 	btn_menu.pressed.connect(func() -> void:
 		AudioManager.play_sfx("sfx_ui_click")
 		pause_button_pressed.emit()
@@ -487,8 +546,9 @@ func _build_top_right_actions() -> void:
 
 	_touch_toggle_btn = Button.new()
 	_touch_toggle_btn.text = "触控"
-	_touch_toggle_btn.custom_minimum_size = Vector2(64.0, 44.0)
-	PixelTheme.style_button(_touch_toggle_btn, PixelTheme.COL_BORDER_LIGHT, 16)
+	_touch_toggle_btn.visible = OS.has_feature("mobile") or OS.get_name() == "Android"
+	_touch_toggle_btn.custom_minimum_size = Vector2(58.0, 42.0)
+	PixelTheme.style_button(_touch_toggle_btn, PixelTheme.COL_BORDER_LIGHT, 15)
 	_touch_toggle_btn.pressed.connect(func() -> void:
 		AudioManager.play_sfx("sfx_ui_click")
 		touch_toggle_pressed.emit()
@@ -502,10 +562,10 @@ func _build_bottom_hotbar() -> void:
 	bottom_wrap.anchor_right = 0.5
 	bottom_wrap.anchor_top = 1.0
 	bottom_wrap.anchor_bottom = 1.0
-	bottom_wrap.offset_left = -210.0
-	bottom_wrap.offset_right = 210.0
-	bottom_wrap.offset_top = -114.0
-	bottom_wrap.offset_bottom = -12.0
+	bottom_wrap.offset_left = -360.0
+	bottom_wrap.offset_right = 360.0
+	bottom_wrap.offset_top = -134.0
+	bottom_wrap.offset_bottom = -8.0
 	bottom_wrap.add_theme_constant_override("separation", 4)
 	bottom_wrap.alignment = BoxContainer.ALIGNMENT_END
 	bottom_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -534,14 +594,14 @@ func _build_bottom_hotbar() -> void:
 
 	for i in range(InventoryManager.HOTBAR_SIZE):
 		var slot_btn := Button.new()
-		slot_btn.custom_minimum_size = Vector2(62.0, 62.0)
+		slot_btn.custom_minimum_size = Vector2(60.0, 60.0)
 		slot_btn.focus_mode = Control.FOCUS_NONE
 		slot_btn.pressed.connect(_on_hotbar_slot_clicked.bind(i))
 		hbox.add_child(slot_btn)
 		_hotbar_buttons.append(slot_btn)
 
 		var icon_host := Control.new()
-		icon_host.position = Vector2(9.0, 9.0)
+		icon_host.position = Vector2(8.0, 8.0)
 		icon_host.size = Vector2(44.0, 44.0)
 		icon_host.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		slot_btn.add_child(icon_host)
@@ -555,13 +615,21 @@ func _build_bottom_hotbar() -> void:
 		slot_btn.add_child(key_lbl)
 
 		var cnt_lbl := Label.new()
-		cnt_lbl.position = Vector2(4.0, 38.0)
-		cnt_lbl.size = Vector2(54.0, 22.0)
+		cnt_lbl.position = Vector2(4.0, 36.0)
+		cnt_lbl.size = Vector2(52.0, 22.0)
 		cnt_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		PixelTheme.style_label(cnt_lbl, 16, Color.WHITE, 3)
 		cnt_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		slot_btn.add_child(cnt_lbl)
 		_hotbar_count_labels.append(cnt_lbl)
+
+	if not OS.has_feature("mobile") and OS.get_name() != "Android":
+		var pc_hint := Label.new()
+		pc_hint.text = "WASD移动 · 空格连跳 · S+空格下穿吊桥/平台 · 左键/J攻击 · E交互 · 滚轮/1-5切栏 · C人物 · I背包 · H回城"
+		pc_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		PixelTheme.style_label(pc_hint, 14, Color("#cbd6f2"), 2)
+		pc_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bottom_wrap.add_child(pc_hint)
 
 
 func set_map_name(map_id: String) -> void:
@@ -569,11 +637,11 @@ func set_map_name(map_id: String) -> void:
 	_refresh_clock_label()
 	if is_instance_valid(_btn_bomb_or_world):
 		if map_id == "pixel_town":
-			_btn_bomb_or_world.text = "选图"
-			PixelTheme.style_button(_btn_bomb_or_world, PixelTheme.COL_CYAN, 17, Color("#204961"))
+			_btn_bomb_or_world.text = "选图(M)"
+			PixelTheme.style_button(_btn_bomb_or_world, PixelTheme.COL_CYAN, 15, Color("#204961"))
 		else:
-			_btn_bomb_or_world.text = "爆回城"
-			PixelTheme.style_button(_btn_bomb_or_world, Color("#ff7b3b"), 16, Color("#5e2720"))
+			_btn_bomb_or_world.text = "回城(H)"
+			PixelTheme.style_button(_btn_bomb_or_world, Color("#ff7b3b"), 15, Color("#5e2720"))
 
 
 func set_touch_indicator(active: bool) -> void:
@@ -581,7 +649,7 @@ func set_touch_indicator(active: bool) -> void:
 		PixelTheme.style_button(
 			_touch_toggle_btn,
 			PixelTheme.COL_GOLD if active else PixelTheme.COL_BORDER_LIGHT,
-			16,
+			15,
 			Color("#3a3552") if active else PixelTheme.COL_BTN_NORMAL
 		)
 
@@ -630,6 +698,7 @@ func push_toast(message: String, border_col: Color = PixelTheme.COL_GOLD) -> voi
 
 
 func _refresh_all() -> void:
+	_refresh_hero_hud()
 	_update_hp_bar(_current_hp, _max_hp)
 	_update_mp_bar(_current_mp, _max_mp)
 	_update_stamina_bar(_current_sta, _max_sta)
@@ -637,6 +706,26 @@ func _refresh_all() -> void:
 	_refresh_pet_hud()
 	_on_auto_attack_changed(EventBus.auto_attack_enabled)
 	set_map_name(SaveManager.current_map)
+
+
+func _refresh_hero_hud() -> void:
+	var hdef: Dictionary = HeroManager.get_active_hero_def()
+	if is_instance_valid(_hero_name_label):
+		var hname: String = String(hdef.get("name", "西装男"))
+		var tag: String = " · 毒免" if bool(hdef.get("poison_immune", false)) else ""
+		_hero_name_label.text = "%s%s (%d/%d)" % [hname, tag, HeroManager.get_unlocked_count(), HeroManager.get_total_hero_count()]
+	if is_instance_valid(_hero_portrait):
+		var sheet: Texture2D = DataRegistry.load_texture(String(hdef.get("sprite_sheet", "")))
+		if sheet != null:
+			var atlas := AtlasTexture.new()
+			atlas.atlas = sheet
+			atlas.region = Rect2(0.0, 0.0, 32.0, 32.0)
+			_hero_portrait.texture = atlas
+
+
+func _on_hero_changed(_hero_id: String = "") -> void:
+	_refresh_hero_hud()
+	_refresh_inventory_hud()
 
 
 func _refresh_clock_label() -> void:
@@ -712,8 +801,8 @@ func _update_stamina_bar(cur: float, mx: int) -> void:
 func _refresh_inventory_hud() -> void:
 	var active_def: Dictionary = InventoryManager.get_active_item_def()
 	var weapon_atk: int = int(active_def.get("attack", 2))
-	var total_atk: int = weapon_atk + InventoryManager.get_total_attack_bonus()
-	var total_def: int = InventoryManager.get_total_defense()
+	var total_atk: int = weapon_atk + InventoryManager.get_total_attack_bonus() + HeroManager.get_active_attack_bonus()
+	var total_def: int = InventoryManager.get_total_defense() + HeroManager.get_active_defense_bonus()
 	var tokens: int = InventoryManager.count_item("survival_token")
 
 	if is_instance_valid(_stats_label):
@@ -801,7 +890,7 @@ func _on_time_of_day_changed(hour: int, phase_label: String) -> void:
 
 func _on_auto_attack_changed(enabled: bool) -> void:
 	if is_instance_valid(_btn_auto):
-		_btn_auto.text = "AUTO开" if enabled else "AUTO"
+		_btn_auto.text = "自动开" if enabled else "自动(F)"
 		PixelTheme.style_button(
 			_btn_auto,
 			PixelTheme.COL_GOLD if enabled else PixelTheme.COL_BORDER_LIGHT,

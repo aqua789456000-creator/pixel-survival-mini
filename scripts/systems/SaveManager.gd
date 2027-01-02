@@ -3,9 +3,9 @@ extends Node
 ## Implements docs/CONTRACTS.md Section 5.7.
 
 const DEFAULT_SAVE_PATH: String = "user://savegame.json"
-const SAVE_VERSION: int = 2
+const SAVE_VERSION: int = 3
 
-var player_hp: int = 100
+var player_hp: int = 5
 var current_map: String = "pixel_town"
 
 
@@ -36,6 +36,7 @@ func save_game(path: String = DEFAULT_SAVE_PATH) -> bool:
 		"quests": QuestManager.serialize(),
 		"smelting": SmeltingManager.serialize(),
 		"pets": PetManager.serialize(),
+		"heroes": HeroManager.serialize(),
 		"player_hp": int(player_hp),
 		"current_map": String(current_map)
 	}
@@ -102,7 +103,14 @@ func load_game(path: String = DEFAULT_SAVE_PATH) -> bool:
 	else:
 		PetManager.reset_pets()
 
-	player_hp = maxi(0, int(data.get("player_hp", 100)))
+	var heroes_data: Variant = data.get("heroes", null)
+	if heroes_data is Dictionary:
+		HeroManager.deserialize(heroes_data)
+	else:
+		HeroManager.reset_heroes()
+
+	var default_hp: int = HeroManager.get_active_base_hp() + InventoryManager.get_max_hp_bonus()
+	player_hp = maxi(0, int(data.get("player_hp", default_hp)))
 	var raw_map: Variant = data.get("current_map", "pixel_town")
 	var loaded_map: String = raw_map if raw_map is String else "pixel_town"
 	current_map = loaded_map if not loaded_map.is_empty() else "pixel_town"
@@ -156,7 +164,7 @@ func _sync_to_live_player() -> void:
 	var p: Node = players[0]
 	if p.get("current_hp") != null:
 		var max_hp_val: Variant = p.get("max_hp")
-		var max_hp: int = int(max_hp_val) if max_hp_val != null else 100
+		var max_hp: int = int(max_hp_val) if max_hp_val != null else HeroManager.get_active_base_hp()
 		var clamped_hp: int = clampi(player_hp, 0, max_hp)
 		p.set("current_hp", clamped_hp)
 		EventBus.player_hp_changed.emit(clamped_hp, max_hp)

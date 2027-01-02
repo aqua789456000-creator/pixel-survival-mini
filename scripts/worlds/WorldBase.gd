@@ -16,8 +16,8 @@ const LOOT_DROP_SCENE: PackedScene = preload("res://scenes/entities/LootDrop.tsc
 const GROUND_Y: float = 216.0
 const CAMERA_ZOOM_FACTOR: float = 3.0
 const WORLD_UI_INV_SCALE: float = 1.0 / CAMERA_ZOOM_FACTOR
-const CAMERA_LIMIT_TOP: int = -120
-const CAMERA_LIMIT_BOTTOM: int = 268
+const CAMERA_LIMIT_TOP: int = -160
+const CAMERA_LIMIT_BOTTOM: int = 280
 const LAYER_TERRAIN: int = 1
 const LAYER_PLAYER: int = 2
 const LAYER_INTERACT: int = 16
@@ -53,6 +53,8 @@ const PORTAL_STYLE_MAP: Dictionary = {
 
 var map_id: String = ""
 var map_width: float = 640.0
+var cam_limit_top: int = CAMERA_LIMIT_TOP
+var cam_limit_bottom: int = CAMERA_LIMIT_BOTTOM
 var player: Node2D = null
 var enable_ambient_day_night: bool = false
 
@@ -273,11 +275,10 @@ func _sync_active_interact_prompt() -> void:
 
 
 func build_sky_bands(bands: Array) -> void:
-	# Ensure top of sky extends above CAMERA_LIMIT_TOP (-120) so jumping high never exposes void
 	if not bands.is_empty():
 		var top_fill := ColorRect.new()
-		top_fill.position = Vector2(-128.0, -240.0)
-		top_fill.size = Vector2(map_width + 256.0, 220.0)
+		top_fill.position = Vector2(-128.0, -340.0)
+		top_fill.size = Vector2(map_width + 256.0, 320.0)
 		top_fill.color = bands[0]["color"]
 		top_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		bg_root.add_child(top_fill)
@@ -290,10 +291,18 @@ func build_sky_bands(bands: Array) -> void:
 		rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		bg_root.add_child(rect)
 
+	# Subterranean earth backdrop below ground so deep caves never show empty grey void
+	var earth_fill := ColorRect.new()
+	earth_fill.position = Vector2(-128.0, GROUND_Y)
+	earth_fill.size = Vector2(map_width + 256.0, maxf(300.0, float(cam_limit_bottom) - GROUND_Y + 140.0))
+	earth_fill.color = Color("#16111e")
+	earth_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bg_root.add_child(earth_fill)
+
 	if enable_ambient_day_night:
 		_ambient_sky_overlay = ColorRect.new()
-		_ambient_sky_overlay.position = Vector2(-128.0, -240.0)
-		_ambient_sky_overlay.size = Vector2(map_width + 256.0, 520.0)
+		_ambient_sky_overlay.position = Vector2(-128.0, -340.0)
+		_ambient_sky_overlay.size = Vector2(map_width + 256.0, GROUND_Y + 360.0)
 		_ambient_sky_overlay.color = Color(0.0, 0.0, 0.0, 0.0)
 		_ambient_sky_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		bg_root.add_child(_ambient_sky_overlay)
@@ -329,12 +338,14 @@ func add_distant_hill(x: float, width_px: float, height_px: float, col: Color) -
 		bg_root.add_child(r)
 
 
-func build_world_bounds(width: float) -> void:
+func build_world_bounds(width: float, top_bound_y: float = -260.0, bottom_bound_y: float = 520.0) -> void:
 	map_width = width
-	_add_invisible_wall(Vector2(-12.0, 80.0), Vector2(24.0, 620.0), "LeftBound")
-	_add_invisible_wall(Vector2(width + 12.0, 80.0), Vector2(24.0, 620.0), "RightBound")
-	_add_invisible_wall(Vector2(width * 0.5, -180.0), Vector2(width + 64.0, 24.0), "TopBound")
-	_add_invisible_wall(Vector2(width * 0.5, 340.0), Vector2(width + 64.0, 24.0), "SafetyFloor")
+	var span_h: float = maxf(640.0, bottom_bound_y - top_bound_y + 120.0)
+	var mid_y: float = (top_bound_y + bottom_bound_y) * 0.5
+	_add_invisible_wall(Vector2(-12.0, mid_y), Vector2(24.0, span_h), "LeftBound")
+	_add_invisible_wall(Vector2(width + 12.0, mid_y), Vector2(24.0, span_h), "RightBound")
+	_add_invisible_wall(Vector2(width * 0.5, top_bound_y), Vector2(width + 64.0, 24.0), "TopBound")
+	_add_invisible_wall(Vector2(width * 0.5, bottom_bound_y), Vector2(width + 64.0, 24.0), "SafetyFloor")
 
 
 func _add_invisible_wall(pos: Vector2, sz: Vector2, wall_name: String) -> void:
@@ -357,24 +368,152 @@ func build_ground(
 	top_tex_path: String,
 	fill_tex_path: String,
 	top_fallback: Color,
-	fill_fallback: Color
+	fill_fallback: Color,
+	depth: float = 112.0,
+	y_top: float = GROUND_Y
 ) -> void:
-	var w: float = x_end - x_start
-	var depth: float = 112.0
+	build_solid_block(x_start, y_top, x_end - x_start, depth, top_tex_path, fill_tex_path, top_fallback, fill_fallback, true)
+
+
+func build_solid_block(
+	x: float,
+	y: float,
+	w: float,
+	h: float,
+	top_tex_path: String,
+	fill_tex_path: String,
+	top_fallback: Color,
+	fill_fallback: Color,
+	has_top_cap: bool = true
+) -> StaticBody2D:
+	if w <= 0.0 or h <= 0.0:
+		return null
 	var body := StaticBody2D.new()
-	body.name = "Ground_%d" % int(x_start)
+	body.name = "Solid_%d_%d" % [int(x), int(y)]
 	body.collision_layer = LAYER_TERRAIN
 	body.collision_mask = 0
 	var shape_node := CollisionShape2D.new()
 	var rect_shape := RectangleShape2D.new()
-	rect_shape.size = Vector2(w, depth)
+	rect_shape.size = Vector2(w, h)
 	shape_node.shape = rect_shape
-	shape_node.position = Vector2(x_start + w * 0.5, GROUND_Y + depth * 0.5)
+	shape_node.position = Vector2(x + w * 0.5, y + h * 0.5)
 	body.add_child(shape_node)
 	terrain_root.add_child(body)
 
-	_add_tiled_strip(terrain_root, Vector2(x_start, GROUND_Y), Vector2(w, 16.0), top_tex_path, top_fallback)
-	_add_tiled_strip(terrain_root, Vector2(x_start, GROUND_Y + 16.0), Vector2(w, depth - 16.0), fill_tex_path, fill_fallback)
+	if has_top_cap and h >= 16.0:
+		_add_tiled_strip(terrain_root, Vector2(x, y), Vector2(w, 16.0), top_tex_path, top_fallback)
+		if h > 16.0:
+			_add_tiled_strip(terrain_root, Vector2(x, y + 16.0), Vector2(w, h - 16.0), fill_tex_path, fill_fallback)
+	else:
+		_add_tiled_strip(terrain_root, Vector2(x, y), Vector2(w, h), fill_tex_path, fill_fallback)
+
+	# Crisp pixel cliff edge outlines so stepped terrain reads cleanly at a glance
+	var left_rim := ColorRect.new()
+	left_rim.position = Vector2(x, y)
+	left_rim.size = Vector2(2.0, h)
+	left_rim.color = Color(0.06, 0.05, 0.10, 0.55)
+	left_rim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	terrain_root.add_child(left_rim)
+
+	var right_rim := ColorRect.new()
+	right_rim.position = Vector2(x + w - 2.0, y)
+	right_rim.size = Vector2(2.0, h)
+	right_rim.color = Color(0.06, 0.05, 0.10, 0.55)
+	right_rim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	terrain_root.add_child(right_rim)
+	return body
+
+
+func build_cave_backdrop(x: float, y: float, w: float, h: float, tint: Color = Color.WHITE) -> void:
+	var holder := Node2D.new()
+	holder.position = Vector2(x, y)
+	holder.modulate = tint
+	_add_tiled_strip(holder, Vector2.ZERO, Vector2(w, h), "res://assets/sprites/tile_cave_bg.png", Color("#1e1c2b"))
+	var top_shadow := ColorRect.new()
+	top_shadow.position = Vector2.ZERO
+	top_shadow.size = Vector2(w, 10.0)
+	top_shadow.color = Color(0.04, 0.03, 0.08, 0.55)
+	top_shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.add_child(top_shadow)
+	bg_root.add_child(holder)
+
+
+func build_bridge(x_start: float, y_top: float, width_px: float) -> void:
+	build_one_way_platform(x_start, y_top, width_px, "res://assets/sprites/tile_bridge_wood.png", Color("#a86a3a"))
+	# Decorative timber end posts & handrail cord
+	for px in [x_start + 3.0, x_start + width_px - 6.0]:
+		var post := ColorRect.new()
+		post.position = Vector2(px, y_top - 12.0)
+		post.size = Vector2(3.0, 14.0)
+		post.color = Color("#743f39")
+		post.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		decor_root.add_child(post)
+	var rope := ColorRect.new()
+	rope.position = Vector2(x_start + 4.0, y_top - 9.0)
+	rope.size = Vector2(maxf(4.0, width_px - 8.0), 2.0)
+	rope.color = Color("#e4a672")
+	rope.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	decor_root.add_child(rope)
+
+
+func add_underground_lantern(pos: Vector2, glow_col: Color = Color("#feae34")) -> void:
+	var halo := ColorRect.new()
+	halo.position = pos + Vector2(-12.0, -12.0)
+	halo.size = Vector2(24.0, 24.0)
+	halo.color = Color(glow_col.r, glow_col.g, glow_col.b, 0.16)
+	halo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	decor_root.add_child(halo)
+
+	var chain := ColorRect.new()
+	chain.position = pos + Vector2(-1.0, -16.0)
+	chain.size = Vector2(2.0, 12.0)
+	chain.color = Color("#3a4466")
+	chain.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	decor_root.add_child(chain)
+
+	var frame := ColorRect.new()
+	frame.position = pos + Vector2(-4.0, -4.0)
+	frame.size = Vector2(8.0, 8.0)
+	frame.color = Color("#262b44")
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	decor_root.add_child(frame)
+
+	var core := ColorRect.new()
+	core.position = pos + Vector2(-2.0, -2.0)
+	core.size = Vector2(4.0, 4.0)
+	core.color = glow_col
+	core.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	decor_root.add_child(core)
+
+
+func spawn_moving_stone_trap(origin: Vector2, travel_y: float = 50.0, speed: float = 1.9, damage: int = 1) -> Node2D:
+	var trap := MovingStoneTrapNode.new()
+	trap.origin = origin
+	trap.travel_y = travel_y
+	trap.speed = speed
+	trap.damage = damage
+	trap.position = origin
+	entities_root.add_child(trap)
+	return trap
+
+
+func build_hazard_pool(x: float, y: float, w: float, h: float, kind: String = "acid") -> Area2D:
+	var pool := HazardPoolNode.new()
+	pool.pool_rect = Rect2(Vector2.ZERO, Vector2(w, h))
+	pool.kind = kind
+	pool.position = Vector2(x, y)
+	terrain_root.add_child(pool)
+	return pool
+
+
+func spawn_breakable_secret_wall(pos_bottom_center: Vector2, max_hp: int = 24, unlock_toast: String = "★ 裂缝石墙被击碎！地下密室捷径已开启！") -> StaticBody2D:
+	var wall := BreakableSecretWallNode.new()
+	wall.position = pos_bottom_center
+	wall.max_hp = max_hp
+	wall.current_hp = max_hp
+	wall.unlock_toast = unlock_toast
+	terrain_root.add_child(wall)
+	return wall
 
 
 func build_one_way_platform(
@@ -783,6 +922,7 @@ func _on_chest_interacted(entry: Dictionary) -> void:
 		_drop_chest_loot(area.global_position, "silver_key", 1)
 		_drop_chest_loot(area.global_position, "combo_scroll", 1)
 		_drop_chest_loot(area.global_position, "hp_potion", 2)
+		EventBus.chest_opened.emit(tier)
 		EventBus.toast_requested.emit("★ 开启秘境宝箱！获得 85金币 + 银钥匙 + 混合卷轴 + 红药x2！")
 		return
 
@@ -829,7 +969,8 @@ func _on_chest_interacted(entry: Dictionary) -> void:
 	var drop_qty: int = int(pick["qty"])
 	InventoryManager.add_coins(bonus_coins)
 	_drop_chest_loot(area.global_position, drop_id, drop_qty)
-	var item_name: String = DataRegistry.get_item_name(drop_id)
+	var item_name: String = String(DataRegistry.get_item(drop_id).get("name", drop_id))
+	EventBus.chest_opened.emit(tier)
 	EventBus.toast_requested.emit("★ 开启%s！爆出 【%s x%d】 + %d金币！" % [("金宝箱" if tier == "gold" else "银宝箱"), item_name, drop_qty, bonus_coins])
 
 	# Reset repeatable town chest lid smoothly after 1.5s
@@ -945,8 +1086,8 @@ func _configure_player_camera(p: Node2D) -> void:
 	cam.zoom = Vector2(CAMERA_ZOOM_FACTOR, CAMERA_ZOOM_FACTOR)
 	cam.limit_left = 0
 	cam.limit_right = int(map_width)
-	cam.limit_top = CAMERA_LIMIT_TOP
-	cam.limit_bottom = CAMERA_LIMIT_BOTTOM
+	cam.limit_top = cam_limit_top
+	cam.limit_bottom = cam_limit_bottom
 	cam.limit_smoothed = false
 
 
@@ -1067,27 +1208,27 @@ func spawn_station(
 
 	var col := CollisionShape2D.new()
 	var shape := RectangleShape2D.new()
-	shape.size = Vector2(38.0, 42.0)
+	shape.size = Vector2(38.0, 44.0)
 	col.shape = shape
-	col.position = Vector2(0.0, -21.0)
+	col.position = Vector2(0.0, -22.0)
 	area.add_child(col)
 
 	var visual_holder := Node2D.new()
 	visual_holder.name = "VisualHolder"
 	area.add_child(visual_holder)
 
-	var name_pair: Dictionary = _make_hd_world_label(display_name, Vector2(0.0, -44.0), 104.0, 20, Color("#ffe39e"))
+	var name_pair: Dictionary = _make_hd_world_label(display_name, Vector2(0.0, -48.0), 112.0, 20, Color("#ffe39e"))
 	area.add_child(name_pair["holder"])
 
-	var st_pair: Dictionary = _make_hd_world_label("", Vector2(0.0, -56.0), 34.0, 26, PixelTheme.COL_SUCCESS)
+	var st_pair: Dictionary = _make_hd_world_label("", Vector2(0.0, -60.0), 34.0, 26, PixelTheme.COL_SUCCESS)
 	var status_marker: Label = st_pair["label"]
 	status_marker.visible = false
 	area.add_child(st_pair["holder"])
 
-	var prompt: Node2D = _create_interact_prompt("[A/E] %s" % display_name, -66.0)
+	var prompt: Node2D = _create_interact_prompt("[E] %s" % display_name, -70.0)
 	area.add_child(prompt)
 
-	var short_act: String = "熔炉" if station_id == "furnace" else ("孵化" if station_id == "incubator" else "使用")
+	var short_act: String = "熔炉" if station_id == "furnace" else ("孵化" if station_id == "incubator" else ("人物" if station_id == "hero_shrine" else "探秘"))
 	var entry: Dictionary = {
 		"kind": "station",
 		"id": station_id,
@@ -1095,10 +1236,10 @@ func spawn_station(
 		"area": area,
 		"visual_holder": visual_holder,
 		"prompt_panel": prompt,
-		"prompt_base_y": -66.0,
+		"prompt_base_y": -70.0,
 		"quest_marker": status_marker,
 		"quest_marker_holder": st_pair["holder"],
-		"marker_base_y": -56.0,
+		"marker_base_y": -60.0,
 		"callback": callback
 	}
 	set_station_texture(entry, tex_path, fallback_col)
@@ -1148,3 +1289,170 @@ func _align_node_bottom_to_y(node: Node2D, surface_y: float) -> void:
 				found = true
 	if found:
 		node.position.y = surface_y - max_bottom
+
+
+class MovingStoneTrapNode extends Node2D:
+	## Authentic PS2 Grasslands 2 oscillating stone crusher trap (invulnerable, 1 DMG).
+	var origin: Vector2 = Vector2.ZERO
+	var travel_y: float = 50.0
+	var speed: float = 1.9
+	var damage: int = 1
+	var _t: float = 0.0
+	var _hit_area: Area2D = null
+
+	func _ready() -> void:
+		z_index = 7
+		_t = randf() * TAU
+		var sp := Sprite2D.new()
+		sp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		var tex: Texture2D = DataRegistry.load_texture("res://assets/sprites/prop_stone_trap.png")
+		if tex != null:
+			sp.texture = tex
+		add_child(sp)
+
+		_hit_area = Area2D.new()
+		_hit_area.collision_layer = 0
+		_hit_area.collision_mask = 2
+		_hit_area.monitoring = true
+		_hit_area.monitorable = false
+		var col := CollisionShape2D.new()
+		var rect := RectangleShape2D.new()
+		rect.size = Vector2(20.0, 20.0)
+		col.shape = rect
+		_hit_area.add_child(col)
+		add_child(_hit_area)
+
+	func _physics_process(delta: float) -> void:
+		if get_tree() == null or get_tree().paused or bool(get_tree().get_meta("modal_open", false)):
+			return
+		_t += delta * speed
+		var frac: float = (sin(_t) + 1.0) * 0.5
+		position = Vector2(origin.x, origin.y - frac * travel_y)
+		queue_redraw()
+		if _hit_area != null:
+			for body in _hit_area.get_overlapping_bodies():
+				if body.is_in_group("player") and body.has_method("take_damage"):
+					var kb: float = signf(body.global_position.x - global_position.x)
+					if absf(kb) < 0.05:
+						kb = -1.0
+					body.take_damage(damage, kb, 0.0, false, false)
+
+	func _draw() -> void:
+		# Carved vertical guide chain extending from crusher block up to shaft ceiling
+		var chain_top: float = (origin.y - travel_y - 16.0) - position.y
+		draw_line(Vector2(0.0, -11.0), Vector2(0.0, minf(-11.0, chain_top)), Color("#3a4466"), 2.0)
+
+
+class HazardPoolNode extends Area2D:
+	## Bubbling toxic acid or lava hazard pit in multi-layer ravines.
+	var pool_rect: Rect2 = Rect2(Vector2.ZERO, Vector2(96.0, 24.0))
+	var kind: String = "acid"
+	var _t: float = 0.0
+
+	func _ready() -> void:
+		z_index = 6
+		collision_layer = 0
+		collision_mask = 2
+		monitoring = true
+		monitorable = false
+		var col := CollisionShape2D.new()
+		var rect := RectangleShape2D.new()
+		rect.size = pool_rect.size
+		col.shape = rect
+		col.position = pool_rect.size * 0.5
+		add_child(col)
+
+	func _physics_process(delta: float) -> void:
+		_t += delta
+		queue_redraw()
+		if get_tree() == null or get_tree().paused or bool(get_tree().get_meta("modal_open", false)):
+			return
+		for body in get_overlapping_bodies():
+			if body.is_in_group("player") and body.has_method("take_damage"):
+				var dmg: int = 2 if kind == "lava" else 1
+				var poison: float = 0.0 if kind == "lava" else 5.0
+				body.take_damage(dmg, 0.0, poison, false, false)
+				if "velocity" in body:
+					body.velocity.y = -225.0
+
+	func _draw() -> void:
+		var deep_col: Color = Color("#b82528") if kind == "lava" else Color("#2f6b36")
+		var top_col: Color = Color("#ff8828") if kind == "lava" else Color("#63c74d")
+		var foam_col: Color = Color("#fee761") if kind == "lava" else Color("#b7f76a")
+		draw_rect(pool_rect, deep_col)
+		draw_rect(Rect2(0.0, 0.0, pool_rect.size.x, 5.0), top_col)
+		var count: int = maxi(2, int(pool_rect.size.x / 18.0))
+		for i in range(count):
+			var bx: float = 8.0 + float(i) * 18.0 + sin(_t * 3.0 + float(i)) * 3.0
+			var by: float = 2.0 + absf(sin(_t * 4.5 + float(i) * 1.7)) * 4.0
+			draw_rect(Rect2(bx, by, 3.0, 3.0), foam_col)
+
+
+class BreakableSecretWallNode extends StaticBody2D:
+	## Authentic Pixel Town cracked stone wall that shatters on pickaxe/weapon hits to reveal underground shortcuts.
+	const VFX = preload("res://scripts/entities/EntityVFX.gd")
+
+	var resource_type: String = "cracked_wall"
+	var max_hp: int = 24
+	var current_hp: int = 24
+	var unlock_toast: String = "★ 裂缝石墙被击碎！地下密室捷径已开启！"
+	var _sprite: Sprite2D = null
+	var _shake_timer: float = 0.0
+	var _flash_timer: float = 0.0
+
+	func _ready() -> void:
+		add_to_group("resources")
+		collision_layer = 1 | 8
+		collision_mask = 0
+		z_index = 5
+
+		_sprite = Sprite2D.new()
+		_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		var tex: Texture2D = DataRegistry.load_texture("res://assets/sprites/prop_cracked_wall.png")
+		if tex != null:
+			_sprite.texture = tex
+			_sprite.position = Vector2(0.0, -float(tex.get_height()) * 0.5)
+		add_child(_sprite)
+
+		var col := CollisionShape2D.new()
+		var rect := RectangleShape2D.new()
+		rect.size = Vector2(22.0, 48.0)
+		col.shape = rect
+		col.position = Vector2(0.0, -24.0)
+		add_child(col)
+
+	func hit_by_tool(tool_type: String, power: int, hit_from_x: float = 0.0) -> void:
+		var dmg: int = maxi(2, power if tool_type == "pickaxe" else int(ceil(float(power) * 0.65)))
+		current_hp = maxi(0, current_hp - dmg)
+		_shake_timer = 0.18
+		_flash_timer = 0.10
+		var dir: float = 1.0 if global_position.x >= hit_from_x else -1.0
+		AudioManager.play_sfx("sfx_mine", 0.92)
+		VFX.spawn_hit_sparks(get_parent(), global_position + Vector2(0.0, -24.0), Color("#8b9bb4"), Color("#ead4aa"), 9, dir, 95.0)
+		VFX.spawn_floating_text(get_parent(), global_position + Vector2(0.0, -52.0), "-%d" % dmg, Color("#fee761"))
+		queue_redraw()
+		if current_hp <= 0:
+			AudioManager.play_sfx("sfx_quest_done", 1.1)
+			EventBus.camera_shake_requested.emit(4.5, 0.20)
+			VFX.spawn_hit_sparks(get_parent(), global_position + Vector2(0.0, -24.0), Color("#c0cbdc"), Color("#fee761"), 16, 0.0, 125.0)
+			EventBus.toast_requested.emit(unlock_toast)
+			queue_free()
+
+	func _process(delta: float) -> void:
+		if _shake_timer > 0.0:
+			_shake_timer = maxf(0.0, _shake_timer - delta)
+			if _sprite != null:
+				_sprite.position.x = sin(_shake_timer * 70.0) * 2.5 if _shake_timer > 0.0 else 0.0
+		if _flash_timer > 0.0:
+			_flash_timer = maxf(0.0, _flash_timer - delta)
+			if _sprite != null:
+				_sprite.modulate = Color(2.2, 2.2, 2.2, 1.0) if _flash_timer > 0.0 else Color.WHITE
+
+	func _draw() -> void:
+		if current_hp >= max_hp or current_hp <= 0:
+			return
+		var bar_w: float = 22.0
+		var bar_pos := Vector2(-11.0, -54.0)
+		draw_rect(Rect2(bar_pos - Vector2(1.0, 1.0), Vector2(bar_w + 2.0, 5.0)), Color(0.06, 0.06, 0.1, 0.9))
+		draw_rect(Rect2(bar_pos, Vector2(bar_w * (float(current_hp) / float(max_hp)), 3.0)), Color("#feae34"))
+

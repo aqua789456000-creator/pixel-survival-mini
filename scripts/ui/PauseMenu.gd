@@ -163,7 +163,8 @@ func _on_reset_pressed() -> void:
 	QuestManager.reset_quests()
 	SmeltingManager.reset_smelting()
 	PetManager.reset_pets()
-	SaveManager.player_hp = 100
+	HeroManager.reset_heroes()
+	SaveManager.player_hp = 5
 	SaveManager.current_map = "pixel_town"
 	close_modal()
 	EventBus.toast_requested.emit("已重置为全新存档！")

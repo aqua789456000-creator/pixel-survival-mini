@@ -30,7 +30,6 @@ func _ready() -> void:
 	user_enabled = (
 		OS.has_feature("mobile")
 		or OS.get_name() == "Android"
-		or DisplayServer.is_touchscreen_available()
 	)
 	EventBus.active_interact_prompt_changed.connect(_on_interact_prompt_changed)
 	EventBus.player_stamina_changed.connect(_on_stamina_changed)

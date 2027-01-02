@@ -9,10 +9,10 @@
     "attack_range": 110.0,
     "poison_dps": 0,
     "poison_duration": 0.0,
-    "heal_owner_amount": 2,
-    "heal_owner_interval": 5.0,
+    "heal_owner_amount": 1,
+    "heal_owner_interval": 8.0,
     "sprite_sheet": "res://assets/sprites/pet_green_slime_sheet.png",
-    "description": "紧紧跟随主人蹦跳，自动撞击附近怪物，每5秒为主人回复 2 HP。"
+    "description": "紧紧跟随主人蹦跳，自动撞击附近怪物，每8秒为主人回复 1 HP。"
   },
   "pet_venom_imp": {
     "id": "pet_venom_imp",

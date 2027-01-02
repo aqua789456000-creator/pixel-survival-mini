@@ -73,6 +73,18 @@ signal bomb_return_requested()
 @warning_ignore("unused_signal")
 signal active_interact_prompt_changed(visible_prompt: bool, label_text: String)
 
+# v2.0 PC-First Hero & Exploration signals
+@warning_ignore("unused_signal")
+signal hero_changed(hero_id: String)
+@warning_ignore("unused_signal")
+signal hero_unlocked(hero_id: String)
+@warning_ignore("unused_signal")
+signal hero_modal_requested()
+@warning_ignore("unused_signal")
+signal chest_opened(chest_tier: String)
+@warning_ignore("unused_signal")
+signal secret_area_discovered(area_id: String)
+
 var auto_attack_enabled: bool = false
 var active_portal_map: String = "grasslands"
 var world_time_sec: float = 100.0
@@ -101,7 +113,7 @@ func _ensure_input_actions() -> void:
 	_bind_keys("attack", [KEY_J])
 	if not OS.has_feature("mobile"):
 		_bind_mouse("attack", MOUSE_BUTTON_LEFT)
-	_bind_keys("interact", [KEY_E, KEY_F])
+	_bind_keys("interact", [KEY_E])
 	_bind_keys("inventory", [KEY_I, KEY_B, KEY_TAB])
 	_bind_keys("return_town", [KEY_H])
 	_bind_keys("pause", [KEY_ESCAPE])

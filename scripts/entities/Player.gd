@@ -12,22 +12,24 @@ const SPIKE_TRAP_SCENE: PackedScene = preload("res://scenes/entities/SpikeTrap.t
 const ARROW_TURRET_SCENE: PackedScene = preload("res://scenes/entities/ArrowTurret.tscn")
 const PET_COMPANION_SCENE: PackedScene = preload("res://scenes/entities/PetCompanion.tscn")
 
-const PLAYER_SPRITE_PATH: String = "res://assets/sprites/player_sheet.png"
+const PLAYER_SPRITE_PATH: String = "res://assets/sprites/hero_suit_man_sheet.png"
 const MOVE_SPEED: float = 122.0
 const JUMP_VELOCITY: float = -246.0
 const AIR_JUMP_VELOCITY: float = -224.0
 const GRAVITY: float = 680.0
 const MAX_FALL_SPEED: float = 365.0
 const INVINCIBLE_DURATION: float = 0.62
-const POISON_DAMAGE_PER_SEC: int = 2
-const FALL_RESPAWN_Y: float = 620.0
+const POISON_DAMAGE_PER_TICK: int = 1
+const POISON_TICK_INTERVAL: float = 2.5
+const FALL_RESPAWN_Y: float = 820.0
 const COYOTE_TIME: float = 0.09
 const JUMP_BUFFER_TIME: float = 0.09
-const BASE_MAX_HP: int = 100
-const BASE_MAX_MP: int = 20
+const BASE_MAX_HP: int = 5
+const BASE_MAX_MP: int = 5
 const BASE_MAX_STAMINA: int = 5
 const CRIT_CHANCE: float = 0.16
 const CRIT_MULTIPLIER: float = 1.65
+const MOB_CRIT_CHANCE: float = 0.12
 
 var max_hp: int = BASE_MAX_HP
 var current_hp: int = BASE_MAX_HP
@@ -84,6 +86,7 @@ func _ready() -> void:
 	if not _has_spawn_position:
 		_spawn_position = global_position
 	_build_nodes()
+	_apply_active_hero_sprite()
 	_refresh_equipment_stats_and_visuals(true)
 
 	if SaveManager.player_hp > 0:
@@ -102,6 +105,8 @@ func _ready() -> void:
 		EventBus.game_loaded.connect(_on_game_loaded)
 	if not EventBus.pet_changed.is_connected(_on_pet_changed):
 		EventBus.pet_changed.connect(_on_pet_changed)
+	if not EventBus.hero_changed.is_connected(_on_hero_changed):
+		EventBus.hero_changed.connect(_on_hero_changed)
 	if not EventBus.inventory_changed.is_connected(_on_inventory_or_hotbar_changed):
 		EventBus.inventory_changed.connect(_on_inventory_or_hotbar_changed)
 	if not EventBus.hotbar_selection_changed.is_connected(_on_hotbar_changed):
@@ -120,6 +125,8 @@ func _exit_tree() -> void:
 		EventBus.game_loaded.disconnect(_on_game_loaded)
 	if EventBus.pet_changed.is_connected(_on_pet_changed):
 		EventBus.pet_changed.disconnect(_on_pet_changed)
+	if EventBus.hero_changed.is_connected(_on_hero_changed):
+		EventBus.hero_changed.disconnect(_on_hero_changed)
 	if EventBus.inventory_changed.is_connected(_on_inventory_or_hotbar_changed):
 		EventBus.inventory_changed.disconnect(_on_inventory_or_hotbar_changed)
 	if EventBus.hotbar_selection_changed.is_connected(_on_hotbar_changed):
@@ -131,6 +138,22 @@ func _exit_tree() -> void:
 	if _pet_node != null and is_instance_valid(_pet_node):
 		_pet_node.queue_free()
 	_pet_node = null
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _is_input_blocked():
+		return
+	if event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.pressed:
+			if mb.button_index == MOUSE_BUTTON_WHEEL_UP:
+				var prev_slot: int = (InventoryManager.active_hotbar_index + 4) % 5
+				InventoryManager.set_active_hotbar(prev_slot)
+				AudioManager.play_sfx("sfx_ui_click", 1.12)
+			elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+				var next_slot: int = (InventoryManager.active_hotbar_index + 1) % 5
+				InventoryManager.set_active_hotbar(next_slot)
+				AudioManager.play_sfx("sfx_ui_click", 1.05)
 
 
 func set_spawn_position(pos: Vector2) -> void:
@@ -174,46 +197,87 @@ func heal(amount: int) -> void:
 func take_damage(
 	raw_amount: int,
 	knockback_dir: float = 0.0,
-	apply_poison_sec: float = 0.0
+	apply_poison_sec: float = 0.0,
+	can_crit: bool = true,
+	is_boss_attack: bool = false
 ) -> void:
 	if raw_amount <= 0 or _invincible_timer > 0.0 or _is_dying:
 		return
 
-	var defense: int = InventoryManager.get_total_defense()
-	var actual_damage: int = maxi(1, raw_amount - defense)
+	var is_mob_crit: bool = can_crit and (randf() < MOB_CRIT_CHANCE)
+	var effective_raw: int = raw_amount
+	if is_mob_crit:
+		effective_raw = raw_amount * 2 if is_boss_attack else maxi(raw_amount + 1, int(ceil(float(raw_amount) * 1.6)))
+
+	var defense: int = InventoryManager.get_total_defense() + HeroManager.get_active_defense_bonus()
+	var actual_damage: int = maxi(0, effective_raw - defense)
+
+	if actual_damage <= 0:
+		_invincible_timer = 0.46
+		_sprite_scale_vel = Vector2(1.18, 0.86)
+		if absf(knockback_dir) > 0.01:
+			_knockback_vx = signf(knockback_dir) * 95.0
+			velocity.y = minf(velocity.y, -85.0)
+		AudioManager.play_sfx("sfx_mine", 1.38)
+		EntityVFX.spawn_hit_sparks(
+			get_parent(),
+			global_position + Vector2(0.0, -14.0),
+			Color("#73eff7"),
+			Color.WHITE,
+			7,
+			knockback_dir,
+			88.0
+		)
+		EntityVFX.spawn_floating_text(
+			get_parent(),
+			global_position + Vector2(0.0, -34.0),
+			"格挡!",
+			Color("#73eff7")
+		)
+		return
+
 	current_hp = maxi(0, current_hp - actual_damage)
 	SaveManager.player_hp = current_hp
 	_invincible_timer = INVINCIBLE_DURATION
 	_hurt_flash_timer = 0.18
-	_sprite_scale_vel = Vector2(1.32, 0.72)
+	_sprite_scale_vel = Vector2(1.36, 0.68) if is_mob_crit else Vector2(1.30, 0.74)
 
 	if absf(knockback_dir) > 0.01:
-		_knockback_vx = signf(knockback_dir) * 165.0
-		velocity.y = minf(velocity.y, -135.0)
+		_knockback_vx = signf(knockback_dir) * (190.0 if is_mob_crit else 160.0)
+		velocity.y = minf(velocity.y, -145.0 if is_mob_crit else -130.0)
 
-	AudioManager.play_sfx("sfx_player_hurt")
-	EventBus.camera_shake_requested.emit(4.5, 0.18)
-	EntityVFX.trigger_hitstop(get_tree(), 0.035)
+	AudioManager.play_sfx("sfx_player_hurt", 0.86 if is_mob_crit else 1.0)
+	EventBus.camera_shake_requested.emit(5.8 if is_mob_crit else 4.2, 0.22 if is_mob_crit else 0.17)
+	EntityVFX.trigger_hitstop(get_tree(), 0.045 if is_mob_crit else 0.032)
 	EntityVFX.spawn_hit_sparks(
 		get_parent(),
 		global_position + Vector2(0.0, -14.0),
-		Color(1.0, 0.28, 0.30),
-		Color(1.0, 0.85, 0.85),
-		9,
+		Color(1.0, 0.50, 0.16) if is_mob_crit else Color(1.0, 0.28, 0.30),
+		Color(1.0, 0.92, 0.70),
+		12 if is_mob_crit else 9,
 		knockback_dir,
-		105.0
+		118.0 if is_mob_crit else 102.0
 	)
 	EntityVFX.spawn_floating_text(
 		get_parent(),
 		global_position + Vector2(0.0, -34.0),
-		"-%d" % actual_damage,
-		Color(1.0, 0.26, 0.26)
+		("暴击 -%d!" % actual_damage) if is_mob_crit else ("-%d" % actual_damage),
+		Color(1.0, 0.52, 0.14) if is_mob_crit else Color(1.0, 0.26, 0.26),
+		is_mob_crit
 	)
 	EventBus.player_damaged.emit(actual_damage, current_hp, max_hp)
 	EventBus.player_hp_changed.emit(current_hp, max_hp)
 
 	if apply_poison_sec > 0.0 and current_hp > 0:
-		_apply_poison(apply_poison_sec)
+		if HeroManager.is_poison_immune():
+			EntityVFX.spawn_floating_text(
+				get_parent(),
+				global_position + Vector2(0.0, -48.0),
+				"剧毒免疫!",
+				Color("#73eff7")
+			)
+		else:
+			_apply_poison(apply_poison_sec)
 
 	if current_hp <= 0:
 		_handle_death()
@@ -345,22 +409,71 @@ func _on_hotbar_changed(_slot_index: int) -> void:
 	_sync_held_weapon_visual()
 
 
+func _apply_active_hero_sprite() -> void:
+	if _sprite == null:
+		return
+	var hero_def: Dictionary = HeroManager.get_active_hero_def()
+	var sheet_path: String = String(hero_def.get("sprite_sheet", PLAYER_SPRITE_PATH))
+	var tex: Texture2D = DataRegistry.load_texture(sheet_path)
+	if tex == null:
+		tex = DataRegistry.load_texture(PLAYER_SPRITE_PATH)
+	if tex == null:
+		tex = EntityVFX.make_fallback_sheet(32, 32, 4, Color(0.28, 0.62, 0.94, 1.0))
+	_sprite.texture = tex
+	_sprite.hframes = 4
+	_sprite.vframes = 1
+
+
+func _on_hero_changed(_hero_id: String) -> void:
+	_apply_active_hero_sprite()
+	var prev_max_hp: int = max_hp
+	_refresh_equipment_stats_and_visuals(true)
+	if SaveManager.current_map == "pixel_town":
+		current_hp = max_hp
+		current_mp = max_mp
+		current_stamina = float(max_stamina)
+	elif max_hp > prev_max_hp:
+		current_hp = clampi(current_hp + (max_hp - prev_max_hp), 1, max_hp)
+	else:
+		current_hp = clampi(current_hp, 1, max_hp)
+	SaveManager.player_hp = current_hp
+	EventBus.player_hp_changed.emit(current_hp, max_hp)
+	EventBus.player_mp_changed.emit(current_mp, max_mp)
+	EventBus.player_stamina_changed.emit(current_stamina, max_stamina)
+	EntityVFX.spawn_hit_sparks(
+		get_parent(),
+		global_position + Vector2(0.0, -16.0),
+		Color("#73eff7"),
+		Color("#fee761"),
+		10,
+		0.0,
+		82.0
+	)
+
+
 func _refresh_equipment_stats_and_visuals(initial: bool) -> void:
-	var new_max_hp: int = BASE_MAX_HP + InventoryManager.get_max_hp_bonus()
-	var new_max_sta: int = BASE_MAX_STAMINA + InventoryManager.get_max_stamina_bonus()
+	var new_max_hp: int = HeroManager.get_active_base_hp() + InventoryManager.get_max_hp_bonus()
+	var new_max_mp: int = HeroManager.get_active_base_mp()
+	var new_max_sta: int = HeroManager.get_active_base_stamina() + InventoryManager.get_max_stamina_bonus()
 	var hp_changed: bool = (new_max_hp != max_hp)
+	var mp_changed: bool = (new_max_mp != max_mp)
 	var sta_changed: bool = (new_max_sta != max_stamina)
 	if new_max_hp > max_hp and not initial:
 		current_hp += (new_max_hp - max_hp)
 	max_hp = new_max_hp
 	current_hp = clampi(current_hp, 0, max_hp)
+	max_mp = new_max_mp
+	current_mp = clampi(current_mp, 0, max_mp)
 	max_stamina = new_max_sta
 	current_stamina = minf(current_stamina, float(max_stamina))
-	if hp_changed:
-		SaveManager.player_hp = current_hp
-		EventBus.player_hp_changed.emit(current_hp, max_hp)
-	if sta_changed:
-		EventBus.player_stamina_changed.emit(current_stamina, max_stamina)
+	if not initial:
+		if hp_changed:
+			SaveManager.player_hp = current_hp
+			EventBus.player_hp_changed.emit(current_hp, max_hp)
+		if mp_changed:
+			EventBus.player_mp_changed.emit(current_mp, max_mp)
+		if sta_changed:
+			EventBus.player_stamina_changed.emit(current_stamina, max_stamina)
 
 	_apply_equip_sprite(_helmet_overlay, InventoryManager.get_equip_slot_item_id("helmet"))
 	_apply_equip_sprite(_body_overlay, InventoryManager.get_equip_slot_item_id("body"))
@@ -400,14 +513,17 @@ func _sync_held_weapon_visual() -> void:
 
 
 func _on_game_loaded() -> void:
+	_apply_active_hero_sprite()
 	_refresh_equipment_stats_and_visuals(true)
 	if SaveManager.player_hp > 0:
 		current_hp = clampi(SaveManager.player_hp, 1, max_hp)
 	else:
 		current_hp = max_hp
 	_clear_poison()
+	current_mp = max_mp
 	current_stamina = float(max_stamina)
 	EventBus.player_hp_changed.emit(current_hp, max_hp)
+	EventBus.player_mp_changed.emit(current_mp, max_mp)
 	EventBus.player_stamina_changed.emit(current_stamina, max_stamina)
 	_sync_held_weapon_visual()
 	_sync_pet_companion(PetManager.get_active_pet_id())
@@ -485,13 +601,13 @@ func _update_stamina_and_regen(delta: float) -> void:
 		_stamina_emit_acc = 0.0
 		EventBus.player_stamina_changed.emit(current_stamina, max_stamina)
 
-	# Silver Ring passive HP regeneration
+	# Silver Ring passive HP regeneration (authentic +1 HP / 8s)
 	var ring_cd: float = InventoryManager.get_ring_hp_regen_interval()
 	if ring_cd > 0.0 and current_hp > 0 and current_hp < max_hp:
 		_ring_regen_acc += delta
 		if _ring_regen_acc >= ring_cd:
 			_ring_regen_acc = 0.0
-			heal(3)
+			heal(1)
 	else:
 		_ring_regen_acc = 0.0
 
@@ -582,7 +698,7 @@ func _update_movement(delta: float, blocked: bool) -> void:
 
 	velocity.y = minf(velocity.y + GRAVITY * delta, MAX_FALL_SPEED)
 
-	var target_vx: float = move_dir * MOVE_SPEED
+	var target_vx: float = move_dir * MOVE_SPEED * HeroManager.get_speed_multiplier()
 	_knockback_vx = move_toward(_knockback_vx, 0.0, 540.0 * delta)
 	var accel: float = 1050.0 if is_on_floor() else 720.0
 	velocity.x = move_toward(velocity.x, target_vx + _knockback_vx, accel * delta)
@@ -619,7 +735,7 @@ func _handle_action_input() -> void:
 		if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not Input.is_key_pressed(KEY_J) and not EventBus.auto_attack_enabled:
 			return
 
-	# Authentic PS2: pressing A near an NPC / Portal / Chest / Furnace interacts when no monster is right in front!
+	# Authentic PS2: pressing Attack near an NPC / Portal / Chest / Furnace interacts when no monster is right in front!
 	if just_pressed and not EventBus.auto_attack_enabled:
 		var world_node: Node = get_parent()
 		if world_node != null and world_node.get_parent() != null and world_node.get_parent().has_method("try_trigger_interactable_from_a"):
@@ -657,8 +773,11 @@ func _has_monster_in_swing_range() -> bool:
 func _use_active_item(item_def: Dictionary) -> void:
 	var item_id: String = String(item_def.get("id", ""))
 	var category: String = String(item_def.get("category", ""))
-	var cooldown: float = maxf(0.16, float(item_def.get("cooldown", 0.32)))
-	var atk_bonus: int = InventoryManager.get_total_attack_bonus()
+	var raw_cd: float = float(item_def.get("cooldown", 0.32))
+	var cooldown: float = maxf(0.14, raw_cd / HeroManager.get_attack_speed_multiplier())
+	var atk_bonus: int = InventoryManager.get_total_attack_bonus() + HeroManager.get_active_attack_bonus()
+	var harvest_mult: float = HeroManager.get_harvest_multiplier()
+	var kb_mult: float = HeroManager.get_knockback_multiplier()
 
 	match category:
 		"tool":
@@ -676,9 +795,9 @@ func _use_active_item(item_def: Dictionary) -> void:
 				20.0
 			)
 			var tool_type: String = String(item_def.get("tool_type", ""))
-			var power: int = int(item_def.get("power", 6))
+			var power: int = maxi(1, int(round(float(item_def.get("power", 6)) * harvest_mult)))
 			var atk: int = int(item_def.get("attack", 4)) + atk_bonus
-			var kb: float = float(item_def.get("knockback", 0.0))
+			var kb: float = float(item_def.get("knockback", 0.0)) * kb_mult
 			_hit_resources_in_sector(tool_type, power, false)
 			_hit_monsters_in_sector(atk, 0, 0.0, kb)
 
@@ -693,7 +812,7 @@ func _use_active_item(item_def: Dictionary) -> void:
 				velocity.x += _facing_dir * 26.0
 			AudioManager.play_sfx("sfx_swing")
 			var atk: int = int(item_def.get("attack", 6)) + atk_bonus
-			var kb: float = float(item_def.get("knockback", 165.0))
+			var kb: float = float(item_def.get("knockback", 165.0)) * kb_mult
 			var poison_dps: int = int(item_def.get("poison_dps", 0))
 			var poison_dur: float = float(item_def.get("poison_duration", 0.0))
 			var arc_col := Color(1.0, 0.96, 0.78, 0.95)
@@ -726,7 +845,7 @@ func _use_active_item(item_def: Dictionary) -> void:
 				EventBus.toast_requested.emit("生命值已满，无需使用！")
 				return
 			if InventoryManager.remove_item(item_id, 1):
-				var heal_amt: int = int(item_def.get("heal_amount", 35))
+				var heal_amt: int = int(item_def.get("heal_amount", 5)) + HeroManager.get_heal_bonus()
 				heal(heal_amt)
 				AudioManager.play_sfx("sfx_pickup")
 
@@ -758,7 +877,7 @@ func _use_active_item(item_def: Dictionary) -> void:
 				15.0
 			)
 			_hit_resources_in_sector("hand", 3, true)
-			_hit_monsters_in_sector(2 + atk_bonus, 0, 0.0, 85.0)
+			_hit_monsters_in_sector(2 + atk_bonus, 0, 0.0, 85.0 * kb_mult)
 
 
 func _try_place_item(item_id: String, item_def: Dictionary) -> void:
@@ -848,7 +967,7 @@ func _hit_resources_in_sector(tool_type: String, power: int, any_tool_only: bool
 		if any_tool_only:
 			var r_type: String = String(res_node.get("resource_type")) if "resource_type" in res_node else ""
 			var r_def: Dictionary = DataRegistry.get_resource_node_def(r_type)
-			if String(r_def.get("required_tool", "any")) != "any":
+			if not r_def.is_empty() and String(r_def.get("required_tool", "any")) != "any":
 				continue
 		res_node.hit_by_tool(tool_type, power, global_position.x)
 		hit_any = true
@@ -880,12 +999,13 @@ func _hit_monsters_in_sector(
 			if dx >= -10.0 and dx <= (42.0 + extra_reach) and dy <= (38.0 + extra_reach):
 				targets.append(node)
 
+	var crit_rate: float = HeroManager.get_crit_chance()
 	var landed_hits: int = 0
 	var landed_crit: bool = false
 	for mob in targets:
 		if not is_instance_valid(mob) or not mob.has_method("take_hit"):
 			continue
-		var is_crit: bool = (randf() < CRIT_CHANCE)
+		var is_crit: bool = (randf() < crit_rate)
 		var final_dmg: int = maxi(1, int(round(float(damage) * CRIT_MULTIPLIER))) if is_crit else damage
 		if mob.has_method("take_hit_detailed"):
 			mob.take_hit_detailed(final_dmg, _facing_dir, poison_dps, poison_duration, knockback_force, is_crit)
@@ -906,6 +1026,8 @@ func _hit_monsters_in_sector(
 
 
 func _apply_poison(duration_sec: float) -> void:
+	if HeroManager.is_poison_immune():
+		return
 	_poison_timer = maxf(_poison_timer, duration_sec)
 	if not _is_poisoned:
 		_is_poisoned = true
@@ -924,19 +1046,22 @@ func _clear_poison() -> void:
 func _update_poison(delta: float) -> void:
 	if not _is_poisoned or _is_dying:
 		return
+	if HeroManager.is_poison_immune():
+		_clear_poison()
+		return
 	_poison_timer -= delta
 	_poison_tick_acc += delta
-	if _poison_tick_acc >= 1.0:
-		_poison_tick_acc -= 1.0
-		current_hp = maxi(0, current_hp - POISON_DAMAGE_PER_SEC)
+	if _poison_tick_acc >= POISON_TICK_INTERVAL:
+		_poison_tick_acc -= POISON_TICK_INTERVAL
+		current_hp = maxi(0, current_hp - POISON_DAMAGE_PER_TICK)
 		SaveManager.player_hp = current_hp
 		EntityVFX.spawn_floating_text(
 			get_parent(),
 			global_position + Vector2(0.0, -34.0),
-			"-%d" % POISON_DAMAGE_PER_SEC,
+			"-%d" % POISON_DAMAGE_PER_TICK,
 			Color(0.58, 0.96, 0.34)
 		)
-		EventBus.player_damaged.emit(POISON_DAMAGE_PER_SEC, current_hp, max_hp)
+		EventBus.player_damaged.emit(POISON_DAMAGE_PER_TICK, current_hp, max_hp)
 		EventBus.player_hp_changed.emit(current_hp, max_hp)
 		if current_hp <= 0:
 			_handle_death()

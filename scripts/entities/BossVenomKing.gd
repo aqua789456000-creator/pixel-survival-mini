@@ -84,16 +84,16 @@ func take_hit(
 	poison_dps: int = 0,
 	poison_duration: float = 0.0
 ) -> void:
-	take_hit_detailed(damage, knockback_dir, 140.0, false, poison_dps, poison_duration)
+	take_hit_detailed(damage, knockback_dir, poison_dps, poison_duration, 140.0, false)
 
 
 func take_hit_detailed(
 	damage: int,
 	knockback_dir: float,
-	knockback_strength: float = 140.0,
-	is_crit: bool = false,
 	poison_dps: int = 0,
-	poison_duration: float = 0.0
+	poison_duration: float = 0.0,
+	knockback_strength: float = 140.0,
+	is_crit: bool = false
 ) -> void:
 	if _is_dead:
 		return
@@ -122,7 +122,7 @@ func take_hit_detailed(
 	EntityVFX.spawn_floating_text(
 		get_parent(),
 		global_position + Vector2(0.0, -60.0),
-		("CRIT -%d!" % dmg) if is_crit else ("-%d" % dmg),
+		("★%d!" % dmg) if is_crit else ("-%d" % dmg),
 		text_col,
 		is_crit
 	)
@@ -215,7 +215,7 @@ func _physics_process(delta: float) -> void:
 	if get_tree() == null or get_tree().paused or bool(get_tree().get_meta("modal_open", false)):
 		return
 
-	if global_position.y > 650.0:
+	if global_position.y > 820.0:
 		global_position = _spawn_origin
 		velocity = Vector2.ZERO
 
@@ -328,8 +328,8 @@ func _trigger_slam_impact(player: Node2D) -> void:
 			var kb: float = signf(dx)
 			if absf(kb) < 0.01:
 				kb = _facing_dir
-			var slam_damage: int = int(round(float(contact_damage) * 1.25))
-			player.take_damage(slam_damage, kb, contact_poison_duration)
+			var slam_damage: int = contact_damage + 2
+			player.take_damage(slam_damage, kb, contact_poison_duration, true, true)
 
 
 func _try_summon_minion() -> void:
@@ -381,7 +381,7 @@ func _handle_wall_collisions() -> void:
 		var collider: Object = col.get_collider()
 		if collider is Node and (collider as Node).is_in_group("placed_walls"):
 			if collider.has_method("take_wall_damage"):
-				collider.take_wall_damage(maxi(15, contact_damage))
+				collider.take_wall_damage(maxi(14, contact_damage * 2))
 				_wall_attack_cooldown = 0.75
 				break
 
@@ -393,7 +393,7 @@ func _check_player_contact(player: Node2D) -> void:
 				var kb: float = signf(body.global_position.x - global_position.x)
 				if absf(kb) < 0.01:
 					kb = _facing_dir
-				body.take_damage(contact_damage, kb, contact_poison_duration)
+				body.take_damage(contact_damage, kb, contact_poison_duration, true, true)
 				return
 	if player != null and player.has_method("take_damage"):
 		var delta_vec: Vector2 = (player.global_position + Vector2(0.0, -12.0)) - (global_position + Vector2(0.0, -22.0))
@@ -401,7 +401,7 @@ func _check_player_contact(player: Node2D) -> void:
 			var kb: float = signf(delta_vec.x)
 			if absf(kb) < 0.01:
 				kb = _facing_dir
-			player.take_damage(contact_damage, kb, contact_poison_duration)
+			player.take_damage(contact_damage, kb, contact_poison_duration, true, true)
 
 
 func _update_poison(delta: float) -> void:

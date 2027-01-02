@@ -218,7 +218,7 @@ func _physics_process(delta: float) -> void:
 	if get_tree() == null or get_tree().paused or bool(get_tree().get_meta("modal_open", false)):
 		return
 
-	if global_position.y > 650.0:
+	if global_position.y > 820.0:
 		global_position = _spawn_origin
 		velocity = Vector2.ZERO
 
@@ -369,7 +369,7 @@ func _handle_wall_collisions() -> void:
 		var collider: Object = col.get_collider()
 		if collider is Node and (collider as Node).is_in_group("placed_walls"):
 			if collider.has_method("take_wall_damage"):
-				collider.take_wall_damage(maxi(4, contact_damage))
+				collider.take_wall_damage(maxi(5, contact_damage * 2))
 				_wall_attack_cooldown = 0.85
 				velocity.x = -_facing_dir * 45.0
 				break
@@ -451,9 +451,11 @@ func _die() -> void:
 	_is_dead = true
 
 	if coin_drop > 0:
-		InventoryManager.add_coins(coin_drop)
+		var scaled_coins: int = maxi(1, int(round(float(coin_drop) * HeroManager.get_coin_multiplier())))
+		InventoryManager.add_coins(scaled_coins)
 
 	var parent_node: Node = get_parent()
+	var bonus_loot: bool = HeroManager.has_bonus_loot()
 	for drop_entry in drops:
 		if not (drop_entry is Dictionary):
 			continue
@@ -463,6 +465,8 @@ func _die() -> void:
 			var min_amt: int = int(drop_dict.get("min", 1))
 			var max_amt: int = int(drop_dict.get("max", min_amt))
 			var qty: int = randi_range(min_amt, maxi(min_amt, max_amt))
+			if bonus_loot and randf() < 0.25:
+				qty += 1
 			var drop_item_id: String = String(drop_dict.get("item_id", ""))
 			if qty > 0 and not drop_item_id.is_empty() and parent_node != null:
 				var loot := LOOT_DROP_SCENE.instantiate() as Node2D

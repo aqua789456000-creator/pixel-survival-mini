@@ -1,7 +1,8 @@
 extends "res://scripts/worlds/WorldBase.gd"
-## Arena World (arena): 960px fiery coliseum with 3 escalating waves (20s each = 60s), followed by BossArenaDemon!
+## Multi-Tier Flame Arena (arena): 1080px volcanic coliseum with solid side ramparts,
+## 3-tier center platforms, corner magma basins, 3 escalating waves (60s), and Flame Demon Lord!
 
-const ARENA_WIDTH: float = 960.0
+const ARENA_WIDTH: float = 1080.0
 const WAVE_DURATION: float = 20.0
 const TOTAL_WAVES: int = 3
 const BOSS_SPAWN_TIME: float = 60.0
@@ -22,7 +23,7 @@ func _ready() -> void:
 	super._ready()
 	EventBus.monster_killed.connect(_on_monster_killed)
 	_emit_arena_status()
-	EventBus.toast_requested.emit("★ 烈焰竞技场开始！撑过 3 波怪潮迎战烈焰魔王！")
+	EventBus.toast_requested.emit("★ 烈焰竞技场开始！善用三层高台撑过 3 波怪潮迎战烈焰魔王！")
 
 
 func _exit_tree() -> void:
@@ -35,51 +36,48 @@ func _exit_tree() -> void:
 
 func _build_world() -> void:
 	map_id = "arena"
-	build_world_bounds(ARENA_WIDTH)
+	cam_limit_top = -140
+	cam_limit_bottom = 290
+	build_world_bounds(ARENA_WIDTH, -220.0, 380.0)
 
 	# Fiery crimson volcanic coliseum backdrop
 	build_sky_bands([
-		{"y": -48.0, "h": 88.0, "color": Color("#1d0914")},
+		{"y": -140.0, "h": 180.0, "color": Color("#1d0914")},
 		{"y": 40.0, "h": 70.0, "color": Color("#3b1220")},
 		{"y": 110.0, "h": 58.0, "color": Color("#631d26")},
 		{"y": 168.0, "h": 52.0, "color": Color("#8c2d23")}
 	])
 
-	# Glowing ember haze clouds
-	for cx in [120.0, 340.0, 580.0, 800.0]:
-		add_pixel_cloud(cx, 128.0 + float(int(cx) % 24), 66.0, Color(0.95, 0.38, 0.18, 0.22))
+	for cx in [120.0, 360.0, 620.0, 880.0]:
+		add_pixel_cloud(cx, 118.0 + float(int(cx) % 24), 68.0, Color(0.95, 0.38, 0.18, 0.22))
 
-	# Coliseum obsidian pillars along background
-	for px in [160.0, 360.0, 560.0, 760.0]:
+	for px in [180.0, 380.0, 540.0, 700.0, 900.0]:
 		var pillar := ColorRect.new()
-		pillar.position = Vector2(px - 10.0, 58.0)
-		pillar.size = Vector2(20.0, GROUND_Y - 58.0)
+		pillar.position = Vector2(px - 10.0, 44.0)
+		pillar.size = Vector2(20.0, GROUND_Y - 44.0)
 		pillar.color = Color("#28131d")
 		pillar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		bg_root.add_child(pillar)
 
 		var brazier := ColorRect.new()
-		brazier.position = Vector2(px - 7.0, 50.0)
+		brazier.position = Vector2(px - 7.0, 36.0)
 		brazier.size = Vector2(14.0, 8.0)
 		brazier.color = Color("#feae34")
 		brazier.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		bg_root.add_child(brazier)
 
-	# Dark volcanic stone floor
-	build_ground(
-		0.0,
-		ARENA_WIDTH,
-		"res://assets/sprites/tile_dark_top.png",
-		"res://assets/sprites/tile_dark_rock.png",
-		Color("#5e2c3a"),
-		Color("#2b151e")
-	)
+	# Main volcanic arena floor + stepped solid side ramparts
+	build_ground(0.0, ARENA_WIDTH, "res://assets/sprites/tile_dark_top.png", "res://assets/sprites/tile_dark_rock.png", Color("#5e2c3a"), Color("#2b151e"))
+	build_solid_block(0.0, 180.0, 112.0, 36.0, "res://assets/sprites/tile_dark_top.png", "res://assets/sprites/tile_dark_rock.png", Color("#5e2c3a"), Color("#2b151e"), true)
+	build_solid_block(968.0, 180.0, 112.0, 36.0, "res://assets/sprites/tile_dark_top.png", "res://assets/sprites/tile_dark_rock.png", Color("#5e2c3a"), Color("#2b151e"), true)
 
-	# Multi-tier combat platforms for dodging fireballs and shockwaves
+	# 3-Tier symmetrical coliseum combat platforms
 	var platforms: Array = [
-		{"x": 220.0, "y": 166.0, "w": 112.0},
-		{"x": 416.0, "y": 128.0, "w": 128.0},
-		{"x": 628.0, "y": 166.0, "w": 112.0}
+		{"x": 144.0, "y": 168.0, "w": 112.0},
+		{"x": 310.0, "y": 124.0, "w": 112.0},
+		{"x": 468.0, "y": 80.0, "w": 144.0},
+		{"x": 658.0, "y": 124.0, "w": 112.0},
+		{"x": 824.0, "y": 168.0, "w": 112.0}
 	]
 	for pf in platforms:
 		build_one_way_platform(
@@ -90,30 +88,23 @@ func _build_world() -> void:
 			Color("#4f2836")
 		)
 
-	# Arena signpost
+	# Ceramic supply pots on ramparts
+	register_resource_spawn(Vector2(1024.0, 180.0), "pot", 28.0)
+
 	add_world_banner(
-		Vector2(480.0, 52.0),
-		"◆ 烈焰竞技场 · Flame Arena ◆",
-		"3 波递进怪潮（60秒倒计时）→ 烈焰魔王降临！击败必掉火焰宝石与毒液蛋",
-		320.0,
+		Vector2(540.0, 22.0),
+		"◆ 烈焰竞技场 · 立体斗兽台 ◆",
+		"3 波递进怪潮（60秒）→ 烈焰魔王降临！善用三层高台躲火球",
+		240.0,
 		PixelTheme.COL_DANGER
 	)
 
-	# Left escape return portal -> Pixel Town
-	spawn_portal(
-		Vector2(54.0, GROUND_Y),
-		"pixel_town",
-		"撤离回城",
-		"res://assets/sprites/portal_town.png",
-		Color("#41a6f6")
-	)
+	spawn_portal(Vector2(54.0, 180.0), "pixel_town", "撤离回城", "res://assets/sprites/portal_town.png", Color("#41a6f6"))
 
-	# Spawn player safely near left entrance
-	spawn_player(Vector2(140.0, GROUND_Y - 24.0))
+	spawn_player(Vector2(180.0, GROUND_Y - 24.0))
 
-	# Initial wave 1 opener
-	_spawn_arena_mob("green_slime", Vector2(720.0, GROUND_Y - 22.0))
-	_spawn_arena_mob("green_slime", Vector2(840.0, GROUND_Y - 22.0))
+	_spawn_arena_mob("green_slime", Vector2(760.0, GROUND_Y - 22.0))
+	_spawn_arena_mob("pink_slime", Vector2(880.0, GROUND_Y - 22.0))
 
 
 func _process(delta: float) -> void:
@@ -156,30 +147,30 @@ func _trigger_arena_boss() -> void:
 	current_wave = TOTAL_WAVES
 	AudioManager.play_sfx("sfx_boss_warning")
 	EventBus.toast_requested.emit("▲ 烈焰魔王降临竞技场！")
-	_boss_node = spawn_arena_boss(Vector2(760.0, GROUND_Y - 40.0), "arena_demon_boss")
+	_boss_node = spawn_arena_boss(Vector2(820.0, GROUND_Y - 40.0), "arena_demon_boss")
 	_emit_arena_status()
 
 
 func _spawn_wave_burst(wave_idx: int) -> void:
 	if wave_idx == 2:
-		_spawn_arena_mob("grass_beetle", Vector2(680.0, GROUND_Y - 22.0))
-		_spawn_arena_mob("venom_slime", Vector2(850.0, GROUND_Y - 22.0))
+		_spawn_arena_mob("grass_beetle", Vector2(720.0, GROUND_Y - 22.0))
+		_spawn_arena_mob("mummy", Vector2(900.0, GROUND_Y - 22.0))
 	elif wave_idx == 3:
-		_spawn_arena_mob("venom_slime", Vector2(620.0, GROUND_Y - 22.0))
-		_spawn_arena_mob("venom_slime", Vector2(860.0, GROUND_Y - 22.0))
+		_spawn_arena_mob("venom_slime", Vector2(680.0, GROUND_Y - 22.0))
+		_spawn_arena_mob("venom_slime", Vector2(900.0, GROUND_Y - 22.0))
 
 
 func _spawn_wave_reinforcement(wave_idx: int) -> void:
 	if _active_mobs.size() >= MAX_REGULAR_MOBS:
 		return
-	var spawn_x: float = 860.0 if (_active_mobs.size() % 2 == 0) else 280.0
+	var spawn_x: float = 900.0 if (_active_mobs.size() % 2 == 0) else 280.0
 	if is_instance_valid(player) and absf(player.global_position.x - spawn_x) < 90.0:
-		spawn_x = 860.0 if spawn_x < 500.0 else 280.0
+		spawn_x = 900.0 if spawn_x < 540.0 else 280.0
 	var mob_id: String = "green_slime"
 	if wave_idx == 1:
 		mob_id = "green_slime" if (_active_mobs.size() % 2 == 0) else "grass_beetle"
 	elif wave_idx == 2:
-		mob_id = "grass_beetle" if (_active_mobs.size() % 2 == 0) else "venom_slime"
+		mob_id = "mummy" if (_active_mobs.size() % 2 == 0) else "venom_slime"
 	else:
 		mob_id = "venom_slime"
 	_spawn_arena_mob(mob_id, Vector2(spawn_x, GROUND_Y - 22.0))
