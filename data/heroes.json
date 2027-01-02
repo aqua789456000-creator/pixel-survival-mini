@@ -121,7 +121,7 @@
     "poison_immune": false,
     "bonus_loot": false,
     "unlock_type": "quest_complete",
-    "unlock_target": "miffie_jelly",
+    "unlock_target": "quest_slime_jelly",
     "unlock_desc": "完成米菲【收集 10 史莱姆果冻】任务自动解锁",
     "perk_desc": "暴击率高达 28%，击杀怪物金币收益 +30%",
     "sprite_sheet": "res://assets/sprites/hero_pirate_sheet.png",

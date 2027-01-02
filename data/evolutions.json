@@ -1,0 +1,116 @@
+{
+  "chains": [
+    {
+      "id": "evo_master_sword",
+      "category": "weapon",
+      "name": "圣光勇者剑线（4 阶毕业）",
+      "subtitle": "前期刷怪/合出经典短剑 Gradius → 一路进化至全能吸血神剑【像素圣剑】",
+      "accent": "#73eff7",
+      "stages": [
+        {"item_id": "gradius", "origin_hint": "粉史莱姆/霸王龙/陶罐掉落 或 木剑+铜锭"},
+        {"item_id": "silver_blade", "material": "iron_bar", "base_rate": 0.65},
+        {"item_id": "dragon_slayer", "material": "dark_bar", "base_rate": 0.55},
+        {"item_id": "master_sword", "material": "fire_gem", "base_rate": 0.45}
+      ]
+    },
+    {
+      "id": "evo_abyss_scythe",
+      "category": "weapon",
+      "name": "深渊剧毒魔刃线（3 阶毕业）",
+      "subtitle": "毒界肝出毒牙刃 → 进化至超远射程剧毒吸血神器【深渊蚀骨镰】",
+      "accent": "#63c74d",
+      "stages": [
+        {"item_id": "venom_blade", "origin_hint": "毒界铁矿+毒牙合成 或 剧毒王掉落"},
+        {"item_id": "plague_fang", "material": "dark_bar", "base_rate": 0.55},
+        {"item_id": "abyss_scythe", "material": "boss_core", "base_rate": 0.45}
+      ]
+    },
+    {
+      "id": "evo_solar_calamity",
+      "category": "weapon",
+      "name": "天火炎剑线（3 阶毕业）",
+      "subtitle": "火灵/短剑+煤炭起手 → 进化至全游戏最高单发爆发【天火裁决剑】",
+      "accent": "#f77622",
+      "stages": [
+        {"item_id": "ember_blade", "origin_hint": "小火灵 Fira/银宝箱掉落 或 短剑+煤炭"},
+        {"item_id": "flame_greatsword", "material": "fire_gem", "base_rate": 0.70},
+        {"item_id": "solar_calamity", "material": "boss_core", "base_rate": 0.45}
+      ]
+    },
+    {
+      "id": "evo_titan_armor",
+      "category": "armor",
+      "name": "守护重甲线（4 阶毕业护甲）",
+      "subtitle": "从新手木护甲一路升阶至 +9防/+10血/+2耐/+2攻【泰坦神甲】",
+      "accent": "#feae34",
+      "stages": [
+        {"item_id": "wood_armor", "origin_hint": "木墙+木头合成 或 小火灵掉落"},
+        {"item_id": "copper_armor", "material": "copper_bar", "base_rate": 0.75},
+        {"item_id": "iron_armor", "material": "iron_bar", "base_rate": 0.65},
+        {"item_id": "titan_armor", "material": "boss_core", "base_rate": 0.45}
+      ]
+    },
+    {
+      "id": "evo_aegis_shield",
+      "category": "shield",
+      "name": "圣盾壁垒线（4 阶毕业盾牌）",
+      "subtitle": "圆木盾一路锻造成 +8防/+5血/+2耐/+2攻【暗影神盾】，正面 0 伤格挡 Boss！",
+      "accent": "#41a6f6",
+      "stages": [
+        {"item_id": "wood_shield", "origin_hint": "木头+甲虫壳合成"},
+        {"item_id": "copper_shield", "material": "copper_bar", "base_rate": 0.80},
+        {"item_id": "iron_shield", "material": "iron_bar", "base_rate": 0.85},
+        {"item_id": "aegis_shield", "material": "dark_bar", "base_rate": 0.55}
+      ]
+    },
+    {
+      "id": "evo_dragon_crown",
+      "category": "helmet",
+      "name": "王者头冠线（3 阶毕业头盔）",
+      "subtitle": "木头盔升阶精铁盔 → 终极 +4防/+6血/+3攻/+8%暴击【龙焰战盔】",
+      "accent": "#fee761",
+      "stages": [
+        {"item_id": "wood_helmet", "origin_hint": "木头+骨头合成 或 木乃伊/火灵掉落"},
+        {"item_id": "iron_helmet", "material": "iron_bar", "base_rate": 0.70},
+        {"item_id": "dragon_crown", "material": "fire_gem", "base_rate": 0.50}
+      ]
+    },
+    {
+      "id": "evo_phoenix_ring",
+      "category": "ring",
+      "name": "不死凤凰戒线（3 阶续航毕业戒）",
+      "subtitle": "回血银戒升阶绯红戒 → 终极每 3.5 秒回血 +6血/+4攻/+10%暴击【不死凤凰神戒】",
+      "accent": "#f6757a",
+      "stages": [
+        {"item_id": "silver_ring", "origin_hint": "铜锭+铁锭合成 或 金宝箱"},
+        {"item_id": "ruby_ring", "material": "dark_bar", "base_rate": 0.55},
+        {"item_id": "phoenix_ring", "material": "fire_gem", "base_rate": 0.45}
+      ]
+    },
+    {
+      "id": "evo_chaos_ring",
+      "category": "ring",
+      "name": "混沌嗜血戒线（3 阶爆发毕业戒）",
+      "subtitle": "毒液史莱姆爆出剧毒牙戒 → 终极 +7攻/+18%暴击/18%吸血【混沌霸主神戒】",
+      "accent": "#d070ff",
+      "stages": [
+        {"item_id": "venom_ring", "origin_hint": "毒液史莱姆掉落 或 毒牙+铜锭合成"},
+        {"item_id": "shadow_ring", "material": "dark_bar", "base_rate": 0.50},
+        {"item_id": "chaos_ring", "material": "boss_core", "base_rate": 0.40}
+      ]
+    }
+  ],
+  "transitional_showcase": [
+    {"item_id": "plunger", "role": "开荒击退过渡"},
+    {"item_id": "wood_sword", "role": "前期轻剑过渡"},
+    {"item_id": "bone_club", "role": "矿洞高击退过渡"},
+    {"item_id": "stone_sword", "role": "初入毒界过渡"},
+    {"item_id": "beetle_axe", "role": "中期暴击战斧过渡"},
+    {"item_id": "iron_claymore", "role": "中后期长柄重剑过渡"},
+    {"item_id": "shadow_dagger", "role": "后期极速连斩过渡"},
+    {"item_id": "slime_cap", "role": "前期过渡头盔"},
+    {"item_id": "bone_buckler", "role": "攻防过渡小盾"},
+    {"item_id": "beetle_mail", "role": "中期过渡重甲"},
+    {"item_id": "copper_band", "role": "前期平价过渡戒"}
+  ]
+}

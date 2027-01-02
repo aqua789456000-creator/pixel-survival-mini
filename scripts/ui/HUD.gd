@@ -803,13 +803,14 @@ func _refresh_inventory_hud() -> void:
 	var weapon_atk: int = int(active_def.get("attack", 2))
 	var total_atk: int = weapon_atk + InventoryManager.get_total_attack_bonus() + HeroManager.get_active_attack_bonus()
 	var total_def: int = InventoryManager.get_total_defense() + HeroManager.get_active_defense_bonus()
+	var crit_pct: int = int(roundf(clampf(HeroManager.get_crit_chance() + InventoryManager.get_total_crit_bonus() + float(active_def.get("crit_bonus", 0.0)), 0.05, 0.90) * 100.0))
 	var tokens: int = InventoryManager.count_item("survival_token")
 
 	if is_instance_valid(_stats_label):
-		_stats_label.text = "ATK:%d  DEF:%d" % [total_atk, total_def]
+		_stats_label.text = "ATK:%d DEF:%d 暴:%d%%" % [total_atk, total_def, crit_pct]
 	if is_instance_valid(_coins_label):
 		if tokens > 0:
-			_coins_label.text = "币:%d  生存币:%d" % [InventoryManager.coins, tokens]
+			_coins_label.text = "币:%d 生存:%d" % [InventoryManager.coins, tokens]
 		else:
 			_coins_label.text = "币:%d" % InventoryManager.coins
 
@@ -822,7 +823,9 @@ func _refresh_inventory_hud() -> void:
 		_hotbar_count_labels[i].text = str(count) if count > 1 else ""
 
 		var is_selected: bool = (i == active_idx)
-		var border_col: Color = PixelTheme.COL_GOLD if is_selected else PixelTheme.COL_BORDER
+		var rarity: String = String(DataRegistry.get_item(item_id).get("rarity", "common")) if not item_id.is_empty() else "common"
+		var rar_col: Color = PixelTheme.get_rarity_color(rarity) if rarity in ["rare", "epic", "legendary"] else PixelTheme.COL_BORDER
+		var border_col: Color = PixelTheme.COL_GOLD if is_selected else rar_col
 		var bg_col: Color = Color("#3a3556") if is_selected else PixelTheme.COL_BG_DARK
 		var bw: int = 3 if is_selected else 2
 		var sb := PixelTheme.make_panel_style(bg_col, border_col, bw, 0, 0)
@@ -834,13 +837,24 @@ func _refresh_inventory_hud() -> void:
 	if is_instance_valid(_active_item_label):
 		if active_id.is_empty():
 			_active_item_label.text = "[%d] 空手" % (active_idx + 1)
+			PixelTheme.style_label(_active_item_label, 16, PixelTheme.COL_GOLD, 3)
 		else:
 			var nm: String = PixelTheme.get_item_display_name(active_id)
 			var cat: String = String(active_def.get("category", ""))
+			var rar: String = String(active_def.get("rarity", "common"))
+			var lbl_col: Color = PixelTheme.get_rarity_color(rar) if rar in ["rare", "epic", "legendary"] else PixelTheme.COL_GOLD
+			PixelTheme.style_label(_active_item_label, 16, lbl_col, 3)
 			if cat == "weapon":
-				var kb_val: float = float(active_def.get("knockback", 0.0))
-				var kb_tag: String = "  强击退" if kb_val >= 200.0 else ""
-				_active_item_label.text = "[%d] %s (ATK %d%s)" % [active_idx + 1, nm, total_atk, kb_tag]
+				var tags: Array[String] = ["ATK %d" % total_atk]
+				if float(active_def.get("lifesteal_chance", 0.0)) > 0.0:
+					tags.append("吸血")
+				if int(active_def.get("poison_dps", 0)) > 0:
+					tags.append("毒火")
+				if float(active_def.get("reach_bonus", 0.0)) >= 8.0:
+					tags.append("长距")
+				elif float(active_def.get("knockback", 0.0)) >= 200.0:
+					tags.append("强击退")
+				_active_item_label.text = "[%d] %s (%s)" % [active_idx + 1, nm, " · ".join(tags)]
 			elif cat == "tool":
 				_active_item_label.text = "[%d] %s (采集力 %d)" % [active_idx + 1, nm, int(active_def.get("power", 6))]
 			else:

@@ -16,6 +16,7 @@
     "coin_drop": 4,
     "drops": [
       {"item_id": "jelly", "chance": 0.8, "min": 1, "max": 2},
+      {"item_id": "slime_cap", "chance": 0.10, "min": 1, "max": 1},
       {"item_id": "slime_egg", "chance": 0.18, "min": 1, "max": 1}
     ]
   },
@@ -37,7 +38,8 @@
     "drops": [
       {"item_id": "beetle_shell", "chance": 0.65, "min": 1, "max": 1},
       {"item_id": "stone", "chance": 0.45, "min": 1, "max": 1},
-      {"item_id": "coal", "chance": 0.35, "min": 1, "max": 1}
+      {"item_id": "coal", "chance": 0.35, "min": 1, "max": 1},
+      {"item_id": "beetle_axe", "chance": 0.09, "min": 1, "max": 1}
     ]
   },
   "venom_slime": {
@@ -59,6 +61,7 @@
       {"item_id": "venom_fang", "chance": 0.7, "min": 1, "max": 2},
       {"item_id": "jelly", "chance": 0.5, "min": 1, "max": 1},
       {"item_id": "coal", "chance": 0.4, "min": 1, "max": 2},
+      {"item_id": "venom_ring", "chance": 0.09, "min": 1, "max": 1},
       {"item_id": "venom_egg", "chance": 0.15, "min": 1, "max": 1}
     ]
   },
@@ -82,6 +85,7 @@
     "drops": [
       {"item_id": "boss_core", "chance": 1.0, "min": 1, "max": 1},
       {"item_id": "venom_fang", "chance": 1.0, "min": 2, "max": 4},
+      {"item_id": "venom_blade", "chance": 0.55, "min": 1, "max": 1},
       {"item_id": "venom_egg", "chance": 0.65, "min": 1, "max": 1}
     ]
   },
@@ -102,10 +106,10 @@
     "frame_height": 64,
     "coin_drop": 220,
     "drops": [
-      {"item_id": "fire_gem", "chance": 1.0, "min": 1, "max": 1},
+      {"item_id": "fire_gem", "chance": 1.0, "min": 1, "max": 2},
       {"item_id": "venom_egg", "chance": 1.0, "min": 1, "max": 1},
       {"item_id": "iron_bar", "chance": 1.0, "min": 2, "max": 3},
-      {"item_id": "gold_key", "chance": 0.75, "min": 1, "max": 1}
+      {"item_id": "gold_key", "chance": 0.80, "min": 1, "max": 1}
     ]
   },
   "pink_slime": {
@@ -128,6 +132,7 @@
       {"item_id": "bone", "chance": 0.48, "min": 1, "max": 1},
       {"item_id": "beetle_shell", "chance": 0.30, "min": 1, "max": 1},
       {"item_id": "gradius", "chance": 0.10, "min": 1, "max": 1},
+      {"item_id": "slime_cap", "chance": 0.09, "min": 1, "max": 1},
       {"item_id": "slime_egg", "chance": 0.14, "min": 1, "max": 1}
     ]
   },
@@ -149,6 +154,7 @@
     "drops": [
       {"item_id": "coal", "chance": 0.60, "min": 1, "max": 2},
       {"item_id": "herb", "chance": 0.45, "min": 1, "max": 1},
+      {"item_id": "ember_blade", "chance": 0.10, "min": 1, "max": 1},
       {"item_id": "wood_armor", "chance": 0.12, "min": 1, "max": 1},
       {"item_id": "wood_helmet", "chance": 0.12, "min": 1, "max": 1}
     ]
@@ -171,6 +177,8 @@
     "drops": [
       {"item_id": "bone", "chance": 0.80, "min": 1, "max": 2},
       {"item_id": "copper_ore", "chance": 0.40, "min": 1, "max": 2},
+      {"item_id": "bone_club", "chance": 0.12, "min": 1, "max": 1},
+      {"item_id": "bone_buckler", "chance": 0.10, "min": 1, "max": 1},
       {"item_id": "wood_helmet", "chance": 0.14, "min": 1, "max": 1},
       {"item_id": "silver_key", "chance": 0.18, "min": 1, "max": 1}
     ]
@@ -195,6 +203,7 @@
     "drops": [
       {"item_id": "silver_key", "chance": 1.0, "min": 1, "max": 2},
       {"item_id": "gradius", "chance": 0.75, "min": 1, "max": 1},
+      {"item_id": "beetle_mail", "chance": 0.40, "min": 1, "max": 1},
       {"item_id": "combo_scroll", "chance": 0.85, "min": 1, "max": 2},
       {"item_id": "slime_egg", "chance": 0.65, "min": 1, "max": 1}
     ]

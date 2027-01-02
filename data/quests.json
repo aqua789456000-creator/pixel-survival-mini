@@ -53,7 +53,7 @@
   "shop": {
     "npc_id": "npc_merchant",
     "npc_name": "红帽锻造商人",
-    "greeting": "欢迎光临！这里能买卖材料、购买银/金钥匙与宠物蛋，多余的灰尘也能卖给我哦！",
-    "stock": ["hp_potion", "combo_scroll", "silver_key", "gold_key", "coal", "spike_trap", "slime_egg", "plunger", "wood", "stone"]
+    "greeting": "欢迎光临！这里可买过渡装备、银/金钥匙、卷轴与宠物蛋；毕业进化神器则需要自己收集材料不断进阶哦！",
+    "stock": ["hp_potion", "combo_scroll", "silver_key", "gold_key", "coal", "spike_trap", "slime_egg", "plunger", "bone_club", "slime_cap", "copper_band", "wood", "stone"]
   }
 }

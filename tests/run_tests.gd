@@ -52,6 +52,7 @@ func _run_suite() -> void:
 	await _test_wave2_mode_and_combat_behaviors()
 	await _test_v1_authentic_features()
 	await _test_v2_pc_overhaul_features()
+	await _test_v21_gear_and_evolutions()
 
 	_finish()
 
@@ -167,14 +168,15 @@ func _bind_autoloads() -> bool:
 
 
 func _test_data_registry() -> void:
-	print("\n[1] DataRegistry Sanity Check (Wave 1 + Wave 2 + v1.0 + v2.0 PC tables)...")
-	_assert_eq(_data_reg.get_all_items().size(), 46, "DataRegistry loads 46 items")
-	_assert_eq(_data_reg.get_recipes().size(), 22, "DataRegistry loads 22 recipes")
+	print("\n[1] DataRegistry Sanity Check (Wave 1 + Wave 2 + v1.0 + v2.0 + v2.1 Gear/Evo tables)...")
+	_assert_eq(_data_reg.get_all_items().size(), 71, "DataRegistry loads 71 items")
+	_assert_eq(_data_reg.get_recipes().size(), 49, "DataRegistry loads 49 recipes")
 	_assert_eq(_data_reg.get_all_quests().size(), 3, "DataRegistry loads 3 quests")
 	_assert_eq(_data_reg.get_all_monsters().size(), 9, "DataRegistry loads 9 monsters")
 	_assert_eq(_data_reg.get_smelting_recipes().size(), 3, "DataRegistry loads 3 smelting recipes")
 	_assert_eq(_data_reg.get_all_pets().size(), 2, "DataRegistry loads 2 pets")
 	_assert_eq(_data_reg.get_all_heroes().size(), 8, "DataRegistry loads 8 playable heroes")
+	_assert_eq(_data_reg.get_evolution_chains().size(), 8, "DataRegistry loads 8 endgame evolution chains")
 	_assert(_data_reg.get_monster("venom_king_boss").get("is_boss", false) == true, "venom_king_boss is boss")
 	_assert(_data_reg.get_monster("arena_demon_boss").get("is_boss", false) == true, "arena_demon_boss is boss")
 	_assert(_data_reg.get_monster("rexy_boss").get("is_boss", false) == true, "rexy_boss is boss")
@@ -401,7 +403,7 @@ func _test_crafting_engine() -> void:
 	_assert_eq(trap_res.get("success", false), true, "wood_wall + stone crafts spike_trap")
 	_assert_eq(_inv.count_item("spike_trap"), 2, "spike_trap recipe yields result_count == 2")
 
-	_assert_eq(_craft.get_book_recipes("combo_book_1").size(), 22, "get_book_recipes(combo_book_1) returns all 22 recipes")
+	_assert_eq(_craft.get_book_recipes("combo_book_1").size(), 49, "get_book_recipes(combo_book_1) returns all 49 recipes")
 
 
 func _test_quest_manager() -> void:
@@ -1477,9 +1479,9 @@ func _test_v2_pc_overhaul_features() -> void:
 	_event_bus.monster_killed.emit("venom_king_boss", Vector2.ZERO)
 	_assert(_hero.is_unlocked("dark_knight"), "Dark Knight unlocked by defeating venom_king_boss")
 
-	# 4) Diverse Unlock Pathway C: Quest Completion -> Pirate (miffie_jelly)
-	_event_bus.quest_updated.emit("miffie_jelly", "completed")
-	_assert(_hero.is_unlocked("pirate"), "Pirate unlocked by completing miffie_jelly quest")
+	# 4) Diverse Unlock Pathway C: Quest Completion -> Pirate (quest_slime_jelly)
+	_event_bus.quest_updated.emit("quest_slime_jelly", "completed")
+	_assert(_hero.is_unlocked("pirate"), "Pirate unlocked by completing quest_slime_jelly quest")
 
 	# 5) Diverse Unlock Pathway D: Treasure Chest Milestone -> Soldier (2 chests opened)
 	_event_bus.chest_opened.emit("free_reward")
@@ -1600,6 +1602,91 @@ func _test_v2_pc_overhaul_features() -> void:
 		_assert(int(dw.get("cam_limit_bottom")) >= 440, "Darklands extends vertically for underground venom crypt")
 		dw.queue_free()
 		await _wait_frames(2)
+
+
+func _test_v21_gear_and_evolutions() -> void:
+	print("\n[15] v2.1 Weapons, Armor, Rings & 8 Endgame Evolution Trees Verification...")
+	_reset_all_managers()
+
+	# 1) All 49 recipes have unique unordered (item_a, item_b) pairs
+	var seen_pairs: Dictionary = {}
+	var dup_count: int = 0
+	for rec in _data_reg.get_recipes():
+		var a: String = String(rec.get("item_a", ""))
+		var b: String = String(rec.get("item_b", ""))
+		var key: String = ("%s|%s" % [a, b]) if a <= b else ("%s|%s" % [b, a])
+		if seen_pairs.has(key):
+			dup_count += 1
+		seen_pairs[key] = String(rec.get("id", ""))
+	_assert_eq(dup_count, 0, "Zero duplicate unordered ingredient pairs across all 49 recipes")
+
+	# 2) Verify all 8 multi-stage graduation evolution chains end-to-end via CraftingEngine
+	var chains: Array = _data_reg.get_evolution_chains()
+	_assert_eq(chains.size(), 8, "8 endgame evolution chains registered in evolutions.json")
+	var ok_rng := RandomNumberGenerator.new()
+	ok_rng.seed = _find_seed_for_roll(0.0, 0.20)
+	for ch in chains:
+		var stages: Array = ch.get("stages", [])
+		_assert(stages.size() >= 3, "Evolution chain %s has >= 3 stages" % String(ch.get("id", "")))
+		_inv.reset_to_starter()
+		_inv.add_item("combo_book_1", 1)
+		var first_id: String = String(stages[0].get("item_id", ""))
+		_inv.add_item(first_id, 1)
+		for idx in range(1, stages.size()):
+			var prev_id: String = String(stages[idx - 1].get("item_id", ""))
+			var cur_id: String = String(stages[idx].get("item_id", ""))
+			var mat_id: String = String(stages[idx].get("material", ""))
+			_inv.add_item(mat_id, 1)
+			var prev: Dictionary = _craft.preview_combination(prev_id, mat_id, false, true)
+			_assert_eq(String(prev.get("result_id", "")), cur_id, "Evo preview %s + %s -> %s" % [prev_id, mat_id, cur_id])
+			ok_rng.seed = _find_seed_for_roll(0.0, 0.20)
+			var cres: Dictionary = _craft.attempt_craft(prev_id, mat_id, false, true, ok_rng)
+			_assert_eq(cres.get("success", false), true, "Evo craft succeeded: %s -> %s" % [prev_id, cur_id])
+			_assert(_inv.has_item(cur_id, 1), "Inventory holds evolved %s" % cur_id)
+		var final_id: String = String(stages[stages.size() - 1].get("item_id", ""))
+		_assert_eq(String(_data_reg.get_item(final_id).get("rarity", "")), "legendary", "Final stage %s is legendary" % final_id)
+
+	# 3) Standalone transitional gear has NO evo_next and crafts cleanly
+	for tid in ["bone_club", "beetle_axe", "iron_claymore", "shadow_dagger", "slime_cap", "bone_buckler", "beetle_mail", "copper_band"]:
+		var tdef: Dictionary = _data_reg.get_item(tid)
+		_assert(not tdef.is_empty(), "Transitional item exists: %s" % tid)
+		_assert(String(tdef.get("evo_next", "")).is_empty(), "Transitional item %s does NOT evolve" % tid)
+
+	# 4) 4-Slot Legendary Graduation Set Stats (DEF, ATK, HP, Stamina, Crit, Lifesteal & Regen)
+	_reset_all_managers()
+	for eq_id in ["dragon_crown", "titan_armor", "aegis_shield", "chaos_ring"]:
+		_inv.add_item(eq_id, 1)
+	for i in range(29):
+		var sid: String = String(_inv.get_slot(i).get("item_id", ""))
+		if sid in ["dragon_crown", "titan_armor", "aegis_shield", "chaos_ring"]:
+			_assert(_inv.equip_armor_from_slot(i), "Equipped legendary %s" % sid)
+	_assert_eq(_inv.get_total_defense(), 23, "Full legendary set stacks DEF == 23")
+	_assert_eq(_inv.get_total_attack_bonus(), 14, "Full legendary set stacks +ATK == 14")
+	_assert_eq(_inv.get_max_hp_bonus(), 25, "Full legendary set stacks +HP == 25")
+	_assert_approx(_inv.get_total_crit_bonus(), 0.26, 0.001, "Dragon Crown + Chaos Ring stacks +26% crit")
+	_assert_approx(_inv.get_total_lifesteal_chance(), 0.18, 0.001, "Chaos Ring provides 18% lifesteal")
+
+	# Swap to Phoenix Ring -> 3.5s HP regen
+	_inv.add_item("phoenix_ring", 1)
+	for i in range(29):
+		if String(_inv.get_slot(i).get("item_id", "")) == "phoenix_ring":
+			_inv.equip_armor_from_slot(i)
+			break
+	_assert_approx(_inv.get_ring_hp_regen_interval(), 3.5, 0.01, "Phoenix Ring regenerates 1 HP every 3.5s")
+
+	# 5) InventoryCraftModal Evolution Tree tab opens & renders all 8 chains cleanly
+	var ps_inv := _load_packed_scene("res://scenes/ui/InventoryCraftModal.tscn")
+	if ps_inv != null:
+		var modal: Control = ps_inv.instantiate()
+		root.add_child(modal)
+		await _wait_frames(2)
+		modal.open_evolution_tab()
+		_assert(modal.is_open(), "InventoryCraftModal opens directly to Evolution Tree tab")
+		_assert_eq(String(modal.get("_right_tab_mode")), "evo", "Right tab mode is 'evo'")
+		modal.close_modal()
+		modal.queue_free()
+		await _wait_frames(2)
+
 
 
 

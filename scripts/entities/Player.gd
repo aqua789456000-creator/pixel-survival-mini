@@ -758,11 +758,13 @@ func _handle_action_input() -> void:
 func _has_monster_in_swing_range() -> bool:
 	if get_tree() == null:
 		return false
+	var active_def: Dictionary = InventoryManager.get_active_item_def()
+	var w_reach: float = float(active_def.get("reach_bonus", 0.0))
 	for node in get_tree().get_nodes_in_group("monsters"):
 		if not (node is Node2D) or not is_instance_valid(node) or node.is_queued_for_deletion():
 			continue
 		var n2d := node as Node2D
-		var extra_reach: float = 20.0 if node.is_in_group("boss") else 0.0
+		var extra_reach: float = (20.0 if node.is_in_group("boss") else 0.0) + w_reach
 		var dx: float = (n2d.global_position.x - global_position.x) * _facing_dir
 		var dy: float = absf(n2d.global_position.y - global_position.y)
 		if dx >= -10.0 and dx <= (42.0 + extra_reach) and dy <= (38.0 + extra_reach):
@@ -815,28 +817,28 @@ func _use_active_item(item_def: Dictionary) -> void:
 			var kb: float = float(item_def.get("knockback", 165.0)) * kb_mult
 			var poison_dps: int = int(item_def.get("poison_dps", 0))
 			var poison_dur: float = float(item_def.get("poison_duration", 0.0))
+			var w_crit: float = float(item_def.get("crit_bonus", 0.0))
+			var w_reach: float = float(item_def.get("reach_bonus", 0.0))
+			var w_lifesteal: float = float(item_def.get("lifesteal_chance", 0.0))
 			var arc_col := Color(1.0, 0.96, 0.78, 0.95)
-			var arc_radius: float = 24.0
-			if item_id == "flame_greatsword":
+			var arc_radius: float = float(item_def.get("slash_radius", 24.0))
+			if item_def.has("slash_color"):
+				arc_col = Color(String(item_def["slash_color"]))
+				arc_col.a = 0.96
+			elif item_id == "flame_greatsword":
 				arc_col = Color(1.0, 0.44, 0.12, 0.98)
 				arc_radius = 30.0
 			elif poison_dps > 0:
 				arc_col = Color(0.58, 1.0, 0.36, 0.96)
 				arc_radius = 27.0
-			elif item_id == "plunger":
-				arc_col = Color(1.0, 0.38, 0.42, 0.94)
-				arc_radius = 23.0
-			elif item_id == "gradius" or item_id == "stone_sword":
-				arc_col = Color(0.76, 0.94, 1.0, 0.95)
-				arc_radius = 26.0
 			EntityVFX.spawn_slash_arc(
 				get_parent(),
-				global_position + Vector2(_facing_dir * 16.0, -14.0),
+				global_position + Vector2(_facing_dir * (16.0 + w_reach * 0.35), -14.0),
 				_facing_dir,
 				arc_col,
 				arc_radius
 			)
-			_hit_monsters_in_sector(atk, poison_dps, poison_dur, kb)
+			_hit_monsters_in_sector(atk, poison_dps, poison_dur, kb, w_reach, w_crit, w_lifesteal)
 			_hit_resources_in_sector("weapon", maxi(3, atk), true)
 
 		"consumable":
@@ -980,7 +982,10 @@ func _hit_monsters_in_sector(
 	damage: int,
 	poison_dps: int,
 	poison_duration: float,
-	knockback_force: float = 165.0
+	knockback_force: float = 165.0,
+	reach_bonus: float = 0.0,
+	weapon_crit_bonus: float = 0.0,
+	weapon_lifesteal: float = 0.0
 ) -> void:
 	var targets: Array[Node] = []
 	if _action_area != null:
@@ -993,13 +998,22 @@ func _hit_monsters_in_sector(
 			if not (node is Node2D) or targets.has(node):
 				continue
 			var n2d := node as Node2D
-			var extra_reach: float = 20.0 if node.is_in_group("boss") else 0.0
+			var extra_reach: float = (20.0 if node.is_in_group("boss") else 0.0) + reach_bonus
 			var dx: float = (n2d.global_position.x - global_position.x) * _facing_dir
 			var dy: float = absf(n2d.global_position.y - global_position.y)
 			if dx >= -10.0 and dx <= (42.0 + extra_reach) and dy <= (38.0 + extra_reach):
 				targets.append(node)
 
-	var crit_rate: float = HeroManager.get_crit_chance()
+	var crit_rate: float = clampf(
+		HeroManager.get_crit_chance() + InventoryManager.get_total_crit_bonus() + weapon_crit_bonus,
+		0.05,
+		0.90
+	)
+	var lifesteal_rate: float = clampf(
+		InventoryManager.get_total_lifesteal_chance() + weapon_lifesteal,
+		0.0,
+		0.75
+	)
 	var landed_hits: int = 0
 	var landed_crit: bool = false
 	for mob in targets:
@@ -1016,6 +1030,25 @@ func _hit_monsters_in_sector(
 			landed_crit = true
 
 	if landed_hits > 0:
+		if lifesteal_rate > 0.0 and current_hp < max_hp and randf() < lifesteal_rate:
+			current_hp = mini(max_hp, current_hp + 1)
+			SaveManager.player_hp = current_hp
+			EventBus.player_hp_changed.emit(current_hp, max_hp)
+			EntityVFX.spawn_floating_text(
+				get_parent(),
+				global_position + Vector2(0.0, -44.0),
+				"吸血 +1",
+				Color("#ff77a8")
+			)
+			EntityVFX.spawn_hit_sparks(
+				get_parent(),
+				global_position + Vector2(0.0, -14.0),
+				Color("#ff77a8"),
+				Color("#fee761"),
+				6,
+				0.0,
+				70.0
+			)
 		if landed_crit:
 			AudioManager.play_sfx("sfx_crit")
 			EventBus.camera_shake_requested.emit(4.2, 0.14)

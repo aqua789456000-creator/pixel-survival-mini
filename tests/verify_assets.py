@@ -153,6 +153,32 @@ EXPECTED_SPRITES: list[tuple[str, int, int, int]] = [
     ("prop_cracked_wall.png", 24, 48, 1),
     ("prop_hero_shrine.png", 32, 40, 1),
     ("prop_ninja_shrine.png", 32, 40, 1),
+    # --- v2.1 Gear & Endgame Evolution Expansion: 25 new PNGs (Total = 134) ---
+    ("icon_bone_club.png", 16, 16, 1),
+    ("icon_beetle_axe.png", 16, 16, 1),
+    ("icon_iron_claymore.png", 16, 16, 1),
+    ("icon_shadow_dagger.png", 16, 16, 1),
+    ("icon_silver_blade.png", 16, 16, 1),
+    ("icon_dragon_slayer.png", 16, 16, 1),
+    ("icon_master_sword.png", 16, 16, 1),
+    ("icon_plague_fang.png", 16, 16, 1),
+    ("icon_abyss_scythe.png", 16, 16, 1),
+    ("icon_ember_blade.png", 16, 16, 1),
+    ("icon_solar_calamity.png", 16, 16, 1),
+    ("icon_beetle_mail.png", 16, 16, 1),
+    ("icon_iron_armor.png", 16, 16, 1),
+    ("icon_titan_armor.png", 16, 16, 1),
+    ("icon_bone_buckler.png", 16, 16, 1),
+    ("icon_aegis_shield.png", 16, 16, 1),
+    ("icon_slime_cap.png", 16, 16, 1),
+    ("icon_iron_helmet.png", 16, 16, 1),
+    ("icon_dragon_crown.png", 16, 16, 1),
+    ("icon_copper_band.png", 16, 16, 1),
+    ("icon_ruby_ring.png", 16, 16, 1),
+    ("icon_phoenix_ring.png", 16, 16, 1),
+    ("icon_venom_ring.png", 16, 16, 1),
+    ("icon_shadow_ring.png", 16, 16, 1),
+    ("icon_chaos_ring.png", 16, 16, 1),
 ]
 
 EXPECTED_AUDIO: list[str] = [
@@ -189,7 +215,7 @@ def verify_sprites() -> tuple[list[str], list[str], int]:
     warnings: list[str] = []
     passed = 0
 
-    assert len(EXPECTED_SPRITES) == 109, f"Expected 109 sprites in contract, got {len(EXPECTED_SPRITES)}"
+    assert len(EXPECTED_SPRITES) == 134, f"Expected 134 sprites in contract, got {len(EXPECTED_SPRITES)}"
 
     for filename, exp_w, exp_h, frames in EXPECTED_SPRITES:
         path = SPRITES_DIR / filename
@@ -427,11 +453,19 @@ def verify_tools_and_data_refs() -> tuple[list[str], list[str]]:
                 if not disk_path.is_file():
                     errors.append(f"[DATA REF MISSING] heroes.json[{hero_id}].sprite_sheet -> {sheet_res}")
 
+    evo_path = DATA_DIR / "evolutions.json"
+    if not evo_path.is_file():
+        errors.append("[DATA MISSING] data/evolutions.json does not exist")
+    else:
+        evos = json.loads(evo_path.read_text(encoding="utf-8"))
+        if len(evos.get("chains", [])) < 8:
+            errors.append(f"[DATA INVALID] data/evolutions.json has {len(evos.get('chains', []))} chains (expected >= 8)")
+
     return errors, warnings
 
 
 def main() -> int:
-    print("=== Pixel Survival Mini: Asset & Audio Verification (Wave 1 + Wave 2 + v2.0 PC) ===")
+    print("=== Pixel Survival Mini: Asset & Audio Verification (Wave 1 + Wave 2 + v2.1 PC) ===")
     s_err, s_warn, s_pass = verify_sprites()
     a_err, a_warn, a_pass = verify_audio()
     t_err, t_warn = verify_tools_and_data_refs()

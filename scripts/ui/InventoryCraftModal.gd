@@ -30,11 +30,15 @@ var _btn_put_b: Button = null
 var _btn_swap: Button = null
 var _btn_equip: Button = null
 var _btn_use: Button = null
+var _btn_quick_evo: Button = null
 
 var _tab_bench_btn: Button = null
 var _tab_book_btn: Button = null
+var _tab_evo_btn: Button = null
 var _bench_view: VBoxContainer = null
 var _book_view: VBoxContainer = null
+var _evo_view: VBoxContainer = null
+var _evo_list: VBoxContainer = null
 
 var _craft_slot_a_btn: Button = null
 var _craft_slot_a_icon: Control = null
@@ -64,6 +68,7 @@ var _slot_b_id: String = ""
 var _use_scroll: bool = false
 var _use_book: bool = false
 var _book_tab_active: bool = false
+var _right_tab_mode: String = "bench"
 
 
 func _ready() -> void:
@@ -86,7 +91,17 @@ func open_modal(open_book_tab: bool = false) -> void:
 	get_tree().set_meta("modal_open", true)
 	_swap_mode = false
 	_result_banner.text = ""
-	_set_right_tab(open_book_tab)
+	_set_right_tab_mode("book" if open_book_tab else "bench")
+	_refresh_all()
+	modal_opened.emit()
+
+
+func open_evolution_tab() -> void:
+	visible = true
+	get_tree().set_meta("modal_open", true)
+	_swap_mode = false
+	_result_banner.text = ""
+	_set_right_tab_mode("evo")
 	_refresh_all()
 	modal_opened.emit()
 
@@ -314,10 +329,18 @@ func _build_left_inventory(parent: HBoxContainer) -> void:
 
 	_btn_use = Button.new()
 	_btn_use.text = "使用"
-	_btn_use.custom_minimum_size = Vector2(80.0, 38.0)
-	PixelTheme.style_button(_btn_use, PixelTheme.COL_SUCCESS, 16, Color("#275e3d"))
+	_btn_use.custom_minimum_size = Vector2(72.0, 38.0)
+	PixelTheme.style_button(_btn_use, PixelTheme.COL_SUCCESS, 15, Color("#275e3d"))
 	_btn_use.pressed.connect(_on_use_selected)
 	actions.add_child(_btn_use)
+
+	_btn_quick_evo = Button.new()
+	_btn_quick_evo.text = "★一键进阶"
+	_btn_quick_evo.custom_minimum_size = Vector2(104.0, 38.0)
+	PixelTheme.style_button(_btn_quick_evo, Color("#fee761"), 15, Color("#593a1a"))
+	_btn_quick_evo.visible = false
+	_btn_quick_evo.pressed.connect(_on_quick_evo_selected)
+	actions.add_child(_btn_quick_evo)
 
 
 func _create_inv_slot_button(slot_idx: int, corner_tag: String) -> Button:
@@ -365,30 +388,41 @@ func _build_right_crafting(parent: HBoxContainer) -> void:
 	rvbox.add_theme_constant_override("separation", 10)
 	right_panel.add_child(rvbox)
 
-	# Tabs
+	# 3 Tabs: Bench | Combo Book | Evolution Trees (always open!)
 	var tab_row := HBoxContainer.new()
-	tab_row.add_theme_constant_override("separation", 8)
+	tab_row.add_theme_constant_override("separation", 6)
 	rvbox.add_child(tab_row)
 
 	_tab_bench_btn = Button.new()
-	_tab_bench_btn.text = "◆ 双格概率混合台"
+	_tab_bench_btn.text = "◆ 概率混合台"
 	_tab_bench_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_tab_bench_btn.custom_minimum_size = Vector2(0.0, 42.0)
-	PixelTheme.style_button(_tab_bench_btn, PixelTheme.COL_GOLD, 18)
+	PixelTheme.style_button(_tab_bench_btn, PixelTheme.COL_GOLD, 16)
 	_tab_bench_btn.pressed.connect(func() -> void:
 		AudioManager.play_sfx("sfx_ui_click")
-		_set_right_tab(false)
+		_set_right_tab_mode("bench")
 	)
 	tab_row.add_child(_tab_bench_btn)
 
+	_tab_evo_btn = Button.new()
+	_tab_evo_btn.text = "★ 进化路线(8)"
+	_tab_evo_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_tab_evo_btn.custom_minimum_size = Vector2(0.0, 42.0)
+	PixelTheme.style_button(_tab_evo_btn, PixelTheme.COL_CYAN, 16, Color("#1b3f54"))
+	_tab_evo_btn.pressed.connect(func() -> void:
+		AudioManager.play_sfx("sfx_ui_click")
+		_set_right_tab_mode("evo")
+	)
+	tab_row.add_child(_tab_evo_btn)
+
 	_tab_book_btn = Button.new()
-	_tab_book_btn.text = "◆ 合成秘籍 I (+50%)"
+	_tab_book_btn.text = "◆ 秘籍(+50%)"
 	_tab_book_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_tab_book_btn.custom_minimum_size = Vector2(0.0, 42.0)
-	PixelTheme.style_button(_tab_book_btn, PixelTheme.COL_POISON, 18)
+	PixelTheme.style_button(_tab_book_btn, PixelTheme.COL_POISON, 16)
 	_tab_book_btn.pressed.connect(func() -> void:
 		AudioManager.play_sfx("sfx_ui_click")
-		_set_right_tab(true)
+		_set_right_tab_mode("book")
 	)
 	tab_row.add_child(_tab_book_btn)
 
@@ -575,9 +609,9 @@ func _build_right_crafting(parent: HBoxContainer) -> void:
 	rvbox.add_child(_book_view)
 
 	_book_locked_lbl = Label.new()
-	_book_locked_lbl.text = "尚未拥有【合成秘籍 I】！\n\n在像素镇找【米菲 Miffie】完成 10 个史莱姆果冻收集任务，即可永久获得合成秘籍，解锁全部 22 条配方一键填入与 +50% 成功率加成！"
+	_book_locked_lbl.text = "尚未拥有【合成秘籍 I】！\n\n在像素镇找【米菲 Miffie】完成 10 个史莱姆果冻收集任务，即可永久获得合成秘籍，解锁全部 49 条配方一键填入与 +50% 成功率加成！\n\n提示：右侧【★ 进化路线】无需秘籍即可随时查看 8 条毕业进化路线与过渡装备！"
 	_book_locked_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	PixelTheme.style_label(_book_locked_lbl, 18, PixelTheme.COL_TEXT_MUTED, 2)
+	PixelTheme.style_label(_book_locked_lbl, 17, PixelTheme.COL_TEXT_MUTED, 2)
 	_book_view.add_child(_book_locked_lbl)
 
 	_book_scroll = ScrollContainer.new()
@@ -589,19 +623,52 @@ func _build_right_crafting(parent: HBoxContainer) -> void:
 	_book_list.add_theme_constant_override("separation", 6)
 	_book_scroll.add_child(_book_list)
 
+	# Evolution Tree View (Always unlocked so players can plan starter -> endgame builds!)
+	_evo_view = VBoxContainer.new()
+	_evo_view.visible = false
+	_evo_view.add_theme_constant_override("separation", 6)
+	_evo_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	rvbox.add_child(_evo_view)
+
+	var evo_hint := Label.new()
+	evo_hint.text = "8 条毕业进化线（前期肝出初阶胚 → 多阶升阶至终极毕业神器）；点步骤直接填入混合台！"
+	evo_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	PixelTheme.style_label(evo_hint, 13, PixelTheme.COL_CYAN, 2)
+	_evo_view.add_child(evo_hint)
+
+	var evo_scroll := ScrollContainer.new()
+	evo_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_evo_view.add_child(evo_scroll)
+
+	_evo_list = VBoxContainer.new()
+	_evo_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_evo_list.add_theme_constant_override("separation", 8)
+	evo_scroll.add_child(_evo_list)
+
 
 func _set_right_tab(show_book: bool) -> void:
-	_book_tab_active = show_book
+	_set_right_tab_mode("book" if show_book else "bench")
+
+
+func _set_right_tab_mode(mode: String) -> void:
+	_right_tab_mode = mode
+	_book_tab_active = (mode == "book")
 	if is_instance_valid(_bench_view):
-		_bench_view.visible = not show_book
+		_bench_view.visible = (mode == "bench")
+	if is_instance_valid(_evo_view):
+		_evo_view.visible = (mode == "evo")
 	if is_instance_valid(_book_view):
-		_book_view.visible = show_book
+		_book_view.visible = (mode == "book")
 	if is_instance_valid(_tab_bench_btn):
-		PixelTheme.style_button(_tab_bench_btn, PixelTheme.COL_GOLD if not show_book else PixelTheme.COL_BORDER, 18, Color("#4a3a26") if not show_book else PixelTheme.COL_BTN_NORMAL)
+		PixelTheme.style_button(_tab_bench_btn, PixelTheme.COL_GOLD if mode == "bench" else PixelTheme.COL_BORDER, 16, Color("#4a3a26") if mode == "bench" else PixelTheme.COL_BTN_NORMAL)
+	if is_instance_valid(_tab_evo_btn):
+		PixelTheme.style_button(_tab_evo_btn, Color("#fee761") if mode == "evo" else PixelTheme.COL_CYAN, 16, Color("#1b4e66") if mode == "evo" else PixelTheme.COL_BTN_NORMAL)
 	if is_instance_valid(_tab_book_btn):
-		PixelTheme.style_button(_tab_book_btn, PixelTheme.COL_GOLD if show_book else PixelTheme.COL_POISON, 18, Color("#3f264f") if show_book else PixelTheme.COL_BTN_NORMAL)
-	if show_book:
+		PixelTheme.style_button(_tab_book_btn, PixelTheme.COL_GOLD if mode == "book" else PixelTheme.COL_POISON, 16, Color("#3f264f") if mode == "book" else PixelTheme.COL_BTN_NORMAL)
+	if mode == "book":
 		_refresh_book_list()
+	elif mode == "evo":
+		_refresh_evo_list()
 
 
 func _on_inventory_changed() -> void:
@@ -613,17 +680,21 @@ func _refresh_all() -> void:
 	if is_instance_valid(_coins_label):
 		_coins_label.text = "像素币: %d" % InventoryManager.coins
 	if is_instance_valid(_equip_summary_label):
-		_equip_summary_label.text = "DEF:%d  +ATK:%d  +HP:%d  +体:%d" % [
+		var eq_crit: int = int(roundf(InventoryManager.get_total_crit_bonus() * 100.0))
+		var crit_str: String = (" +暴:%d%%" % eq_crit) if eq_crit > 0 else ""
+		_equip_summary_label.text = "DEF:%d +ATK:%d +HP:%d%s" % [
 			InventoryManager.get_total_defense(),
 			InventoryManager.get_total_attack_bonus(),
 			InventoryManager.get_max_hp_bonus(),
-			InventoryManager.get_max_stamina_bonus()
+			crit_str
 		]
 	_refresh_slots()
 	_refresh_selected_detail()
 	_refresh_crafting_preview()
-	if _book_tab_active:
+	if _right_tab_mode == "book":
 		_refresh_book_list()
+	elif _right_tab_mode == "evo":
+		_refresh_evo_list()
 
 
 func _refresh_slots() -> void:
@@ -635,11 +706,15 @@ func _refresh_slots() -> void:
 		_slot_count_labels[i].text = str(count) if count > 1 else ""
 
 		var is_sel: bool = (i == _selected_slot)
-		var border_col: Color = PixelTheme.COL_GOLD if is_sel else (Color("#687ba3") if i < InventoryManager.HOTBAR_SIZE else PixelTheme.COL_BORDER)
+		var rar: String = String(DataRegistry.get_item(item_id).get("rarity", "common")) if not item_id.is_empty() else "common"
+		var default_border: Color = Color("#687ba3") if i < InventoryManager.HOTBAR_SIZE else PixelTheme.COL_BORDER
+		if rar in ["rare", "epic", "legendary"]:
+			default_border = PixelTheme.get_rarity_color(rar)
+		var border_col: Color = PixelTheme.COL_GOLD if is_sel else default_border
 		var bg_col: Color = Color("#3d355c") if is_sel else PixelTheme.COL_BG_DARK
 		if _swap_mode and is_sel:
 			border_col = PixelTheme.COL_SUCCESS
-		var sb := PixelTheme.make_panel_style(bg_col, border_col, 3 if is_sel else 2, 0, 0)
+		var sb := PixelTheme.make_panel_style(bg_col, border_col, 3 if (is_sel or rar == "legendary") else 2, 0, 0)
 		_slot_buttons[i].add_theme_stylebox_override("normal", sb)
 		_slot_buttons[i].add_theme_stylebox_override("hover", PixelTheme.make_panel_style(bg_col.lightened(0.15), PixelTheme.COL_GOLD, 2, 0, 0))
 		_slot_buttons[i].add_theme_stylebox_override("pressed", sb)
@@ -649,7 +724,10 @@ func _refresh_slots() -> void:
 		var slot_key: String = String(eq["key"])
 		var eq_id: String = InventoryManager.get_equip_slot_item_id(slot_key)
 		PixelTheme.populate_item_icon(_equip_icon_hosts[slot_key], eq_id, 34)
-		var a_border: Color = PixelTheme.COL_CYAN if not eq_id.is_empty() else PixelTheme.COL_BORDER
+		var eq_rar: String = String(DataRegistry.get_item(eq_id).get("rarity", "common")) if not eq_id.is_empty() else "common"
+		var a_border: Color = PixelTheme.COL_BORDER
+		if not eq_id.is_empty():
+			a_border = PixelTheme.get_rarity_color(eq_rar) if eq_rar in ["rare", "epic", "legendary"] else PixelTheme.COL_CYAN
 		var a_sb := PixelTheme.make_panel_style(Color("#1d2740") if not eq_id.is_empty() else PixelTheme.COL_BG_DARK, a_border, 3 if not eq_id.is_empty() else 2, 0, 0)
 		var ebtn: Button = _equip_buttons[slot_key]
 		ebtn.add_theme_stylebox_override("normal", a_sb)
@@ -660,40 +738,61 @@ func _refresh_slots() -> void:
 func _refresh_selected_detail() -> void:
 	if _selected_slot < 0 or _selected_slot >= InventoryManager.TOTAL_SLOTS:
 		_detail_name_lbl.text = "未选中物品"
-		_detail_desc_lbl.text = "点击任意格子选中物品，可填入右侧混合槽、换位整理，或穿戴头盔/护甲/盾牌/戒指。"
+		PixelTheme.style_label(_detail_name_lbl, 17, PixelTheme.COL_GOLD, 2)
+		_detail_desc_lbl.text = "点击任意格子选中物品，可填入右侧混合槽、一键进阶毕业装备、换位或穿戴四格装备。"
 		_btn_put_a.disabled = true
 		_btn_put_b.disabled = true
 		_btn_swap.disabled = true
 		_btn_equip.visible = false
 		_btn_use.visible = false
+		_btn_quick_evo.visible = false
 		return
 
 	var slot: Dictionary = InventoryManager.get_slot(_selected_slot)
 	var item_id: String = String(slot.get("item_id", ""))
 	if item_id.is_empty():
 		_detail_name_lbl.text = "空格子 (#%d)" % (_selected_slot + 1)
+		PixelTheme.style_label(_detail_name_lbl, 17, PixelTheme.COL_TEXT_MUTED, 2)
 		_detail_desc_lbl.text = "可与其它格子换位整理快捷栏与背包。"
 		_btn_put_a.disabled = true
 		_btn_put_b.disabled = true
 		_btn_swap.disabled = false
 		_btn_equip.visible = false
 		_btn_use.visible = false
+		_btn_quick_evo.visible = false
 		return
 
 	var item_def: Dictionary = DataRegistry.get_item(item_id)
 	var cnt: int = int(slot.get("count", 1))
 	var cat: String = String(item_def.get("category", ""))
-	_detail_name_lbl.text = "%s x%d" % [String(item_def.get("name", item_id)), cnt]
+	var rar: String = String(item_def.get("rarity", "common"))
+	var tier_tag: String = String(item_def.get("tier_tag", ""))
+	var evo_next: String = String(item_def.get("evo_next", ""))
+	var evo_mat: String = String(item_def.get("evo_material", ""))
+
+	var title_suffix: String = ("  [%s]" % tier_tag) if not tier_tag.is_empty() else ""
+	_detail_name_lbl.text = "%s x%d%s" % [String(item_def.get("name", item_id)), cnt, title_suffix]
+	var title_col: Color = PixelTheme.get_rarity_color(rar) if rar != "common" else PixelTheme.COL_GOLD
+	PixelTheme.style_label(_detail_name_lbl, 16, title_col, 2)
+
 	if _swap_mode:
 		_detail_desc_lbl.text = "【换位模式已开启】请点击另一个格子与当前格交换位置！"
 	else:
-		_detail_desc_lbl.text = String(item_def.get("description", ""))
+		var lines: Array[String] = []
+		var stats_str: String = PixelTheme.format_item_stats_summary(item_def)
+		if not stats_str.is_empty():
+			lines.append("属性：%s" % stats_str)
+		if not evo_next.is_empty() and not evo_mat.is_empty():
+			lines.append("★ 进阶：+ %s → %s" % [PixelTheme.get_item_display_name(evo_mat), PixelTheme.get_item_display_name(evo_next)])
+		lines.append(String(item_def.get("description", "")))
+		_detail_desc_lbl.text = "\n".join(lines)
 
 	_btn_put_a.disabled = false
 	_btn_put_b.disabled = false
 	_btn_swap.disabled = false
 	_btn_equip.visible = (cat == "armor")
 	_btn_use.visible = (cat == "consumable" or cat == "book" or cat == "egg")
+	_btn_quick_evo.visible = (not evo_next.is_empty() and not evo_mat.is_empty())
 
 
 func _refresh_crafting_preview() -> void:
@@ -713,7 +812,7 @@ func _refresh_crafting_preview() -> void:
 	_chk_book.disabled = (not has_book)
 	_chk_book.text = "启用【合成秘籍 I】 +50%% (%s)" % ("已解锁·永久不消耗" if has_book else "未获得")
 
-	_tab_book_btn.text = "◆ 合成秘籍 I (+50%)" if has_book else "[锁] 合成秘籍 I"
+	_tab_book_btn.text = "◆ 秘籍(+50%)" if has_book else "[锁] 秘籍 I"
 
 	PixelTheme.populate_item_icon(_craft_slot_a_icon, _slot_a_id, 52)
 	_craft_slot_a_lbl.text = PixelTheme.get_item_display_name(_slot_a_id) if not _slot_a_id.is_empty() else "槽 I (点清空)"
@@ -972,3 +1071,208 @@ func _get_selected_item_id() -> String:
 	if _selected_slot < 0 or _selected_slot >= InventoryManager.TOTAL_SLOTS:
 		return ""
 	return String(InventoryManager.get_slot(_selected_slot).get("item_id", ""))
+
+
+func _on_quick_evo_selected() -> void:
+	var item_id: String = _get_selected_item_id()
+	if item_id.is_empty():
+		return
+	var item_def: Dictionary = DataRegistry.get_item(item_id)
+	var evo_mat: String = String(item_def.get("evo_material", ""))
+	if evo_mat.is_empty():
+		return
+	AudioManager.play_sfx("sfx_ui_click")
+	_slot_a_id = item_id
+	_slot_b_id = evo_mat
+	_use_book = InventoryManager.has_item("combo_book_1", 1)
+	_set_right_tab_mode("bench")
+	_refresh_crafting_preview()
+
+
+func _player_owns_or_equips(item_id: String) -> bool:
+	if item_id.is_empty():
+		return false
+	if InventoryManager.has_item(item_id, 1):
+		return true
+	for slot_type in ["helmet", "body", "shield", "ring"]:
+		if InventoryManager.get_equip_slot_item_id(slot_type) == item_id:
+			return true
+	return false
+
+
+func _refresh_evo_list() -> void:
+	if not is_instance_valid(_evo_list):
+		return
+	for child in _evo_list.get_children():
+		child.queue_free()
+
+	var chains: Array = DataRegistry.get_evolution_chains()
+	for ch in chains:
+		if not (ch is Dictionary):
+			continue
+		var stages: Array = ch.get("stages", [])
+		if stages.is_empty():
+			continue
+		var accent := Color(String(ch.get("accent", "#73eff7")))
+
+		var card := PanelContainer.new()
+		card.add_theme_stylebox_override("panel", PixelTheme.make_panel_style(PixelTheme.COL_BG_DARK, accent, 2, 9, 7))
+		_evo_list.add_child(card)
+
+		var cvbox := VBoxContainer.new()
+		cvbox.add_theme_constant_override("separation", 5)
+		card.add_child(cvbox)
+
+		var hdr_row := HBoxContainer.new()
+		hdr_row.add_theme_constant_override("separation", 6)
+		cvbox.add_child(hdr_row)
+
+		var name_lbl := Label.new()
+		name_lbl.text = "★ %s" % String(ch.get("name", ""))
+		name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		PixelTheme.style_label(name_lbl, 15, accent, 2)
+		hdr_row.add_child(name_lbl)
+
+		var sub_lbl := Label.new()
+		sub_lbl.text = String(ch.get("subtitle", ""))
+		sub_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		PixelTheme.style_label(sub_lbl, 12, PixelTheme.COL_TEXT_MUTED, 0)
+		cvbox.add_child(sub_lbl)
+
+		# Horizontal visual chain: [Stage1] -> (+Mat) [Stage2] -> ... -> [Ultimate!]
+		var flow := HBoxContainer.new()
+		flow.add_theme_constant_override("separation", 4)
+		flow.alignment = BoxContainer.ALIGNMENT_CENTER
+		cvbox.add_child(flow)
+
+		for idx in range(stages.size()):
+			var st: Dictionary = stages[idx]
+			var sid: String = String(st.get("item_id", ""))
+			var sdef: Dictionary = DataRegistry.get_item(sid)
+			var owned: bool = _player_owns_or_equips(sid)
+			var rar: String = String(sdef.get("rarity", "common"))
+			var rar_col: Color = PixelTheme.get_rarity_color(rar)
+
+			if idx > 0:
+				var prev_id: String = String(stages[idx - 1].get("item_id", ""))
+				var mat_id: String = String(st.get("material", ""))
+				var step_col := VBoxContainer.new()
+				step_col.alignment = BoxContainer.ALIGNMENT_CENTER
+				step_col.add_theme_constant_override("separation", 1)
+				flow.add_child(step_col)
+
+				var mat_lbl := Label.new()
+				mat_lbl.text = "+%s" % PixelTheme.get_item_display_name(mat_id)
+				mat_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+				PixelTheme.style_label(mat_lbl, 11, PixelTheme.COL_GOLD, 2)
+				step_col.add_child(mat_lbl)
+
+				var fill_step := Button.new()
+				fill_step.text = "→填入"
+				fill_step.custom_minimum_size = Vector2(48.0, 22.0)
+				var can_step: bool = InventoryManager.has_item(prev_id, 1) and InventoryManager.has_item(mat_id, 1)
+				PixelTheme.style_button(
+					fill_step,
+					PixelTheme.COL_SUCCESS if can_step else PixelTheme.COL_BORDER_LIGHT,
+					11,
+					Color("#235938") if can_step else PixelTheme.COL_BTN_NORMAL
+				)
+				fill_step.pressed.connect(_on_book_recipe_selected.bind(prev_id, mat_id))
+				step_col.add_child(fill_step)
+
+			var node_box := PanelContainer.new()
+			var nb_col: Color = PixelTheme.COL_SUCCESS if owned else rar_col
+			node_box.add_theme_stylebox_override("panel", PixelTheme.make_panel_style(Color("#192136") if owned else Color("#12101e"), nb_col, 2, 4, 3))
+			node_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			flow.add_child(node_box)
+
+			var nvbox := VBoxContainer.new()
+			nvbox.alignment = BoxContainer.ALIGNMENT_CENTER
+			nvbox.add_theme_constant_override("separation", 1)
+			node_box.add_child(nvbox)
+
+			var ic_wrap := CenterContainer.new()
+			nvbox.add_child(ic_wrap)
+			var ic := Control.new()
+			ic.custom_minimum_size = Vector2(30.0, 30.0)
+			PixelTheme.populate_item_icon(ic, sid, 30)
+			ic_wrap.add_child(ic)
+
+			var sn := Label.new()
+			var raw_nm: String = String(sdef.get("name", sid)).replace("终极·", "★")
+			sn.text = raw_nm
+			sn.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			sn.clip_text = true
+			PixelTheme.style_label(sn, 12, PixelTheme.COL_SUCCESS if owned else rar_col, 2)
+			nvbox.add_child(sn)
+
+			var stat_mini := Label.new()
+			if String(sdef.get("category", "")) == "weapon":
+				stat_mini.text = "攻%d" % int(sdef.get("attack", 0))
+			else:
+				var d_v: int = int(sdef.get("defense", 0))
+				var h_v: int = int(sdef.get("max_hp_bonus", 0))
+				var a_v: int = int(sdef.get("attack_bonus", 0))
+				if d_v > 0 and h_v > 0:
+					stat_mini.text = "防%d 血%d" % [d_v, h_v]
+				elif a_v > 0:
+					stat_mini.text = "攻+%d" % a_v
+				else:
+					stat_mini.text = "血+%d" % h_v
+			stat_mini.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			PixelTheme.style_label(stat_mini, 11, PixelTheme.COL_TEXT_MUTED, 0)
+			nvbox.add_child(stat_mini)
+
+		# Origin hint for Stage 1 starter core
+		var origin_hint: String = String(stages[0].get("origin_hint", ""))
+		if not origin_hint.is_empty():
+			var org_lbl := Label.new()
+			org_lbl.text = "初阶胚获取：%s" % origin_hint
+			org_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			PixelTheme.style_label(org_lbl, 11, Color("#9ecbff"), 0)
+			cvbox.add_child(org_lbl)
+
+	# Bottom section: Standalone Transitional Gear (No Evolution Line)
+	var trans_list: Array = DataRegistry.get_transitional_showcase()
+	if not trans_list.is_empty():
+		var t_card := PanelContainer.new()
+		t_card.add_theme_stylebox_override("panel", PixelTheme.make_panel_style(PixelTheme.COL_BG_DARK, PixelTheme.COL_BORDER, 2, 9, 7))
+		_evo_list.add_child(t_card)
+
+		var tvbox := VBoxContainer.new()
+		tvbox.add_theme_constant_override("separation", 4)
+		t_card.add_child(tvbox)
+
+		var t_hdr := Label.new()
+		t_hdr.text = "◆ 前中后期实用过渡装备（不参与终极进化，刷出即可直接用）"
+		PixelTheme.style_label(t_hdr, 14, PixelTheme.COL_TEXT_MUTED, 2)
+		tvbox.add_child(t_hdr)
+
+		var t_grid := GridContainer.new()
+		t_grid.columns = 2
+		t_grid.add_theme_constant_override("h_separation", 8)
+		t_grid.add_theme_constant_override("v_separation", 4)
+		tvbox.add_child(t_grid)
+
+		for entry in trans_list:
+			if not (entry is Dictionary):
+				continue
+			var tid: String = String(entry.get("item_id", ""))
+			var tdef: Dictionary = DataRegistry.get_item(tid)
+			var row := HBoxContainer.new()
+			row.add_theme_constant_override("separation", 6)
+			row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			t_grid.add_child(row)
+
+			var ic := Control.new()
+			ic.custom_minimum_size = Vector2(24.0, 24.0)
+			PixelTheme.populate_item_icon(ic, tid, 24)
+			row.add_child(ic)
+
+			var lbl := Label.new()
+			lbl.text = "%s · %s" % [String(tdef.get("name", tid)), String(entry.get("role", ""))]
+			lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			lbl.clip_text = true
+			PixelTheme.style_label(lbl, 12, PixelTheme.get_rarity_color(String(tdef.get("rarity", "common"))), 0)
+			row.add_child(lbl)
+

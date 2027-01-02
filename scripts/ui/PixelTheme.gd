@@ -159,3 +159,70 @@ static func populate_item_icon(container: Control, item_id: String, icon_size: i
 		cr.position = Vector2(2, 2)
 		cr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		container.add_child(cr)
+
+
+static func get_rarity_color(rarity: String) -> Color:
+	match rarity:
+		"legendary":
+			return Color("#fee761")
+		"epic":
+			return Color("#d070ff")
+		"rare":
+			return Color("#73eff7")
+		"uncommon":
+			return Color("#63c74d")
+		_:
+			return COL_TEXT
+
+
+static func format_item_stats_summary(item_def: Dictionary) -> String:
+	var parts: Array[String] = []
+	var cat: String = String(item_def.get("category", ""))
+	if cat == "weapon" or cat == "tool":
+		var atk: int = int(item_def.get("attack", 0))
+		if atk > 0:
+			parts.append("攻:%d" % atk)
+		if cat == "tool":
+			parts.append("采集:%d" % int(item_def.get("power", 6)))
+		var cd: float = float(item_def.get("cooldown", 0.30))
+		if cat == "weapon":
+			parts.append("速:%.2fs" % cd)
+		var kb: float = float(item_def.get("knockback", 0.0))
+		if kb >= 200.0:
+			parts.append("强击退")
+		var cb: float = float(item_def.get("crit_bonus", 0.0))
+		if cb > 0.001:
+			parts.append("暴+%d%%" % int(roundf(cb * 100.0)))
+		var rb: float = float(item_def.get("reach_bonus", 0.0))
+		if rb > 0.1:
+			parts.append("距+%d" % int(roundf(rb)))
+		var pd: int = int(item_def.get("poison_dps", 0))
+		if pd > 0:
+			parts.append("毒火:%d/s" % pd)
+		var ls: float = float(item_def.get("lifesteal_chance", 0.0))
+		if ls > 0.001:
+			parts.append("吸血%d%%" % int(roundf(ls * 100.0)))
+	elif cat == "armor":
+		var d: int = int(item_def.get("defense", 0))
+		if d > 0:
+			parts.append("防+%d" % d)
+		var hp: int = int(item_def.get("max_hp_bonus", 0))
+		if hp > 0:
+			parts.append("血+%d" % hp)
+		var ab: int = int(item_def.get("attack_bonus", 0))
+		if ab > 0:
+			parts.append("攻+%d" % ab)
+		var st: int = int(item_def.get("max_stamina_bonus", 0))
+		if st > 0:
+			parts.append("耐+%d" % st)
+		var cb: float = float(item_def.get("crit_bonus", 0.0))
+		if cb > 0.001:
+			parts.append("暴+%d%%" % int(roundf(cb * 100.0)))
+		var ls: float = float(item_def.get("lifesteal_chance", 0.0))
+		if ls > 0.001:
+			parts.append("吸血%d%%" % int(roundf(ls * 100.0)))
+		var reg: float = float(item_def.get("hp_regen_sec", 0.0))
+		if reg > 0.0:
+			parts.append("%.1fs回1血" % reg)
+	return " · ".join(parts)
+

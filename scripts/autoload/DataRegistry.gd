@@ -87,7 +87,8 @@ const RESOURCE_NODE_DEFS: Dictionary = {
 			{"item_id": "coal", "chance": 0.40, "min": 1, "max": 2},
 			{"item_id": "jelly", "chance": 0.35, "min": 1, "max": 1},
 			{"item_id": "silver_key", "chance": 0.14, "min": 1, "max": 1},
-			{"item_id": "gradius", "chance": 0.08, "min": 1, "max": 1}
+			{"item_id": "gradius", "chance": 0.08, "min": 1, "max": 1},
+			{"item_id": "copper_band", "chance": 0.06, "min": 1, "max": 1}
 		]
 	}
 }
@@ -101,6 +102,7 @@ var _smelting: Array = []
 var _pets: Dictionary = {}
 var _heroes: Dictionary = {}
 var _hero_order: Array[String] = []
+var _evolutions: Dictionary = {}
 var _texture_cache: Dictionary = {}
 
 
@@ -118,6 +120,7 @@ func reload_all() -> void:
 	_smelting = _load_json_array("res://data/smelting.json")
 	_pets = _load_json_dict("res://data/pets.json")
 	_heroes = _load_json_dict("res://data/heroes.json") if FileAccess.file_exists("res://data/heroes.json") else {}
+	_evolutions = _load_json_dict("res://data/evolutions.json") if FileAccess.file_exists("res://data/evolutions.json") else {}
 	_hero_order.clear()
 	for k in _heroes.keys():
 		_hero_order.append(String(k))
@@ -199,6 +202,26 @@ func get_hero_list_ordered() -> Array[Dictionary]:
 		if def is Dictionary and not (def as Dictionary).is_empty():
 			out.append(def)
 	return out
+
+
+func get_evolution_chains() -> Array:
+	var chains: Variant = _evolutions.get("chains", [])
+	return chains if chains is Array else []
+
+
+func get_transitional_showcase() -> Array:
+	var lst: Variant = _evolutions.get("transitional_showcase", [])
+	return lst if lst is Array else []
+
+
+func get_evolution_chain_for_item(item_id: String) -> Dictionary:
+	for ch in get_evolution_chains():
+		if not (ch is Dictionary):
+			continue
+		for st in ch.get("stages", []):
+			if st is Dictionary and String(st.get("item_id", "")) == item_id:
+				return ch
+	return {}
 
 
 func get_resource_node_def(resource_type: String) -> Dictionary:

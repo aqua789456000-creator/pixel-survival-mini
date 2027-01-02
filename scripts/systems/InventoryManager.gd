@@ -304,6 +304,24 @@ func get_ring_hp_regen_interval() -> float:
 	return float(DataRegistry.get_item(ring_id).get("hp_regen_sec", 0.0))
 
 
+func get_total_crit_bonus() -> float:
+	var total: float = 0.0
+	for slot_type in ["shield", "helmet", "body", "ring"]:
+		var eq_id: String = get_equip_slot_item_id(slot_type)
+		if not eq_id.is_empty():
+			total += float(DataRegistry.get_item(eq_id).get("crit_bonus", 0.0))
+	return total
+
+
+func get_total_lifesteal_chance() -> float:
+	var total: float = 0.0
+	for slot_type in ["shield", "helmet", "body", "ring"]:
+		var eq_id: String = get_equip_slot_item_id(slot_type)
+		if not eq_id.is_empty():
+			total += float(DataRegistry.get_item(eq_id).get("lifesteal_chance", 0.0))
+	return total
+
+
 func add_coins(amount: int) -> void:
 	if amount == 0:
 		return

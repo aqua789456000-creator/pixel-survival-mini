@@ -947,10 +947,14 @@ func _on_chest_interacted(entry: Dictionary) -> void:
 	if tier == "gold":
 		bonus_coins = 140
 		pool = [
-			{"id": "gradius", "qty": 1},
-			{"id": "copper_shield", "qty": 1},
-			{"id": "copper_armor", "qty": 1},
+			{"id": "silver_blade", "qty": 1},
+			{"id": "iron_claymore", "qty": 1},
+			{"id": "shadow_dagger", "qty": 1},
+			{"id": "iron_armor", "qty": 1},
+			{"id": "iron_helmet", "qty": 1},
 			{"id": "silver_ring", "qty": 1},
+			{"id": "venom_ring", "qty": 1},
+			{"id": "dark_bar", "qty": 1},
 			{"id": "venom_egg", "qty": 1},
 			{"id": "fire_gem", "qty": 1}
 		]
@@ -958,7 +962,11 @@ func _on_chest_interacted(entry: Dictionary) -> void:
 		bonus_coins = 65
 		pool = [
 			{"id": "copper_pickaxe", "qty": 1},
-			{"id": "wood_helmet", "qty": 1},
+			{"id": "ember_blade", "qty": 1},
+			{"id": "beetle_axe", "qty": 1},
+			{"id": "bone_buckler", "qty": 1},
+			{"id": "slime_cap", "qty": 1},
+			{"id": "copper_band", "qty": 1},
 			{"id": "wood_armor", "qty": 1},
 			{"id": "slime_egg", "qty": 1},
 			{"id": "combo_scroll", "qty": 2},

@@ -196,5 +196,248 @@
     "result_count": 1,
     "base_rate": 0.6,
     "book_id": "combo_book_1"
+  },
+  {
+    "id": "rec_bone_club",
+    "item_a": "bone",
+    "item_b": "stone",
+    "result_id": "bone_club",
+    "result_count": 1,
+    "base_rate": 0.8,
+    "book_id": "combo_book_1"
+  },
+  {
+    "id": "rec_beetle_axe",
+    "item_a": "beetle_shell",
+    "item_b": "copper_bar",
+    "result_id": "beetle_axe",
+    "result_count": 1,
+    "base_rate": 0.75,
+    "book_id": "combo_book_1"
+  },
+  {
+    "id": "rec_iron_claymore",
+    "item_a": "stone_sword",
+    "item_b": "iron_bar",
+    "result_id": "iron_claymore",
+    "result_count": 1,
+    "base_rate": 0.7,
+    "book_id": "combo_book_1"
+  },
+  {
+    "id": "rec_shadow_dagger",
+    "item_a": "dark_bar",
+    "item_b": "bone",
+    "result_id": "shadow_dagger",
+    "result_count": 1,
+    "base_rate": 0.65,
+    "book_id": "combo_book_1"
+  },
+  {
+    "id": "rec_silver_blade",
+    "item_a": "gradius",
+    "item_b": "iron_bar",
+    "result_id": "silver_blade",
+    "result_count": 1,
+    "base_rate": 0.65,
+    "book_id": "combo_book_1"
+  },
+  {
+    "id": "rec_dragon_slayer",
+    "item_a": "silver_blade",
+    "item_b": "dark_bar",
+    "result_id": "dragon_slayer",
+    "result_count": 1,
+    "base_rate": 0.55,
+    "book_id": "combo_book_1"
+  },
+  {
+    "id": "rec_master_sword",
+    "item_a": "dragon_slayer",
+    "item_b": "fire_gem",
+    "result_id": "master_sword",
+    "result_count": 1,
+    "base_rate": 0.45,
+    "book_id": "combo_book_1"
+  },
+  {
+    "id": "rec_plague_fang",
+    "item_a": "venom_blade",
+    "item_b": "dark_bar",
+    "result_id": "plague_fang",
+    "result_count": 1,
+    "base_rate": 0.55,
+    "book_id": "combo_book_1"
+  },
+  {
+    "id": "rec_abyss_scythe",
+    "item_a": "plague_fang",
+    "item_b": "boss_core",
+    "result_id": "abyss_scythe",
+    "result_count": 1,
+    "base_rate": 0.45,
+    "book_id": "combo_book_1"
+  },
+  {
+    "id": "rec_ember_blade",
+    "item_a": "gradius",
+    "item_b": "coal",
+    "result_id": "ember_blade",
+    "result_count": 1,
+    "base_rate": 0.75,
+    "book_id": "combo_book_1"
+  },
+  {
+    "id": "rec_flame_greatsword_evo",
+    "item_a": "ember_blade",
+    "item_b": "fire_gem",
+    "result_id": "flame_greatsword",
+    "result_count": 1,
+    "base_rate": 0.7,
+    "book_id": "combo_book_1"
+  },
+  {
+    "id": "rec_solar_calamity",
+    "item_a": "flame_greatsword",
+    "item_b": "boss_core",
+    "result_id": "solar_calamity",
+    "result_count": 1,
+    "base_rate": 0.45,
+    "book_id": "combo_book_1"
+  },
+  {
+    "id": "rec_beetle_mail",
+    "item_a": "beetle_shell",
+    "item_b": "iron_bar",
+    "result_id": "beetle_mail",
+    "result_count": 1,
+    "base_rate": 0.7,
+    "book_id": "combo_book_1"
+  },
+  {
+    "id": "rec_iron_armor",
+    "item_a": "copper_armor",
+    "item_b": "iron_bar",
+    "result_id": "iron_armor",
+    "result_count": 1,
+    "base_rate": 0.65,
+    "book_id": "combo_book_1"
+  },
+  {
+    "id": "rec_titan_armor",
+    "item_a": "iron_armor",
+    "item_b": "boss_core",
+    "result_id": "titan_armor",
+    "result_count": 1,
+    "base_rate": 0.45,
+    "book_id": "combo_book_1"
+  },
+  {
+    "id": "rec_bone_buckler",
+    "item_a": "bone",
+    "item_b": "copper_bar",
+    "result_id": "bone_buckler",
+    "result_count": 1,
+    "base_rate": 0.75,
+    "book_id": "combo_book_1"
+  },
+  {
+    "id": "rec_iron_shield_evo",
+    "item_a": "copper_shield",
+    "item_b": "iron_bar",
+    "result_id": "iron_shield",
+    "result_count": 1,
+    "base_rate": 0.85,
+    "book_id": "combo_book_1"
+  },
+  {
+    "id": "rec_aegis_shield",
+    "item_a": "iron_shield",
+    "item_b": "dark_bar",
+    "result_id": "aegis_shield",
+    "result_count": 1,
+    "base_rate": 0.55,
+    "book_id": "combo_book_1"
+  },
+  {
+    "id": "rec_slime_cap",
+    "item_a": "jelly",
+    "item_b": "bone",
+    "result_id": "slime_cap",
+    "result_count": 1,
+    "base_rate": 0.8,
+    "book_id": "combo_book_1"
+  },
+  {
+    "id": "rec_iron_helmet",
+    "item_a": "wood_helmet",
+    "item_b": "iron_bar",
+    "result_id": "iron_helmet",
+    "result_count": 1,
+    "base_rate": 0.7,
+    "book_id": "combo_book_1"
+  },
+  {
+    "id": "rec_dragon_crown",
+    "item_a": "iron_helmet",
+    "item_b": "fire_gem",
+    "result_id": "dragon_crown",
+    "result_count": 1,
+    "base_rate": 0.5,
+    "book_id": "combo_book_1"
+  },
+  {
+    "id": "rec_copper_band",
+    "item_a": "copper_bar",
+    "item_b": "stone",
+    "result_id": "copper_band",
+    "result_count": 1,
+    "base_rate": 0.8,
+    "book_id": "combo_book_1"
+  },
+  {
+    "id": "rec_ruby_ring",
+    "item_a": "silver_ring",
+    "item_b": "dark_bar",
+    "result_id": "ruby_ring",
+    "result_count": 1,
+    "base_rate": 0.55,
+    "book_id": "combo_book_1"
+  },
+  {
+    "id": "rec_phoenix_ring",
+    "item_a": "ruby_ring",
+    "item_b": "fire_gem",
+    "result_id": "phoenix_ring",
+    "result_count": 1,
+    "base_rate": 0.45,
+    "book_id": "combo_book_1"
+  },
+  {
+    "id": "rec_venom_ring",
+    "item_a": "venom_fang",
+    "item_b": "copper_bar",
+    "result_id": "venom_ring",
+    "result_count": 1,
+    "base_rate": 0.6,
+    "book_id": "combo_book_1"
+  },
+  {
+    "id": "rec_shadow_ring",
+    "item_a": "venom_ring",
+    "item_b": "dark_bar",
+    "result_id": "shadow_ring",
+    "result_count": 1,
+    "base_rate": 0.5,
+    "book_id": "combo_book_1"
+  },
+  {
+    "id": "rec_chaos_ring",
+    "item_a": "shadow_ring",
+    "item_b": "boss_core",
+    "result_id": "chaos_ring",
+    "result_count": 1,
+    "base_rate": 0.4,
+    "book_id": "combo_book_1"
   }
 ]
